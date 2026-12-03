@@ -3116,7 +3116,10 @@ function submit(form,name){
     enter(u.nombre,c.nombre,u.celular);
   }
   else if(name==='login-admin'){
-    const okAdmin=u=>{ S.user=u; sessSave(); startWatch(); S.fails=0; S.view='admin'; S.atab='resumen'; S.modal=null; S.stUnlocked=false; render(); toast(`Sesión iniciada · ${u.rol}`); };
+    const okAdmin=u=>{ S.user=u; sessSave(); startWatch(); S.fails=0; S.view='admin'; S.atab='resumen'; S.modal=null; S.stUnlocked=false;
+      try{ render(); }catch(e){ console.error(e); setTimeout(()=>location.reload(),300); return; }   // la sesión ya quedó guardada: al recargar entra directo
+      setTimeout(()=>{ if(S.token&&S.user&&(document.querySelector('#loginbox')||S.view!=='admin')) location.reload(); },2500);
+      toast(`Sesión iniciada · ${u.rol}`); };
     const bad=msg=>{ S.fails++; S.loginErr=msg||'Usuario o contraseña incorrectos.';
       renderModal(); const b=$('#loginbox'); b&&b.classList.add('shake'); };
     if(S.conn.conector){
