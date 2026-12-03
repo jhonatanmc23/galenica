@@ -351,6 +351,42 @@ h2.t{font-size:18px;font-weight:700;letter-spacing:-.01em}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}
 .search{flex:1;min-width:220px;display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:0 12px}
 .search input{border:0;outline:0;background:none;padding:10px 0;width:100%}
+.sttabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px;align-items:stretch}
+.sttabs button.on,.sttabs>button{text-align:left}
+.sttabs>button{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--ink);cursor:pointer}
+.sttabs>button b{display:block;font-size:14px;line-height:1.2}.sttabs>button small{display:block;color:var(--muted);font-size:12px;line-height:1.25;margin-top:2px}
+.sttabs>button .sti{width:34px;height:34px;border-radius:10px;background:var(--brand-soft,#ecebf8);color:var(--brand);display:grid;place-items:center;flex:none}
+.sttabs>button.on{background:linear-gradient(135deg,#2E2381,#4F7BE0);border-color:transparent;color:#fff}.sttabs>button.on small{color:#d6dcf5}.sttabs>button.on .sti{background:rgba(255,255,255,.18);color:#fff}
+.sttabs .stright{display:flex;gap:6px;justify-content:flex-end;align-items:center;grid-column:1/-1}
+.stactions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.stactions .spacer{flex:1}
+.stch{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface-2,#f6f8fc)}
+.stpj{display:flex;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}.stpj:last-child{border-bottom:0}.stpj:hover{background:var(--surface-2,#f6f8fc)}.stpct{font-size:15px;color:var(--brand)}
+.stbar{height:6px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}.stbar i{display:block;height:100%;background:linear-gradient(90deg,#2E2381,#4F7BE0)}
+.stboard{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.stcol{background:var(--surface-2,#f4f6fb);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:180px}.stcol h3{display:flex;justify-content:space-between;font-size:14px;margin:2px 4px 10px}.stcol h3 span{color:var(--muted);font-weight:500}
+.stcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer}.stcard:hover{border-color:var(--brand)}.stmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.stsub{font-weight:700;font-size:13.5px;margin:16px 0 8px}
+.ststeps{display:flex;gap:6px;flex-wrap:wrap}.ststeps button{flex:1 1 110px;padding:10px 8px;border-radius:9px;background:var(--surface-2,#f4f6fb);border:1px solid var(--line);font-weight:600;font-size:13.5px;color:var(--muted);cursor:pointer}.ststeps button.done{color:var(--ink)}.ststeps button.now{background:linear-gradient(135deg,#2E2381,#4F7BE0);color:#fff;border-color:transparent}
+.stgrp{margin-top:16px}.stgrp h3{font-size:15px;margin:0 0 6px}
+.stchk{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-top:1px dashed var(--line);cursor:pointer}.stchk input{width:18px;height:18px;margin-top:2px;accent-color:#1F9D6B;flex:none}.stchk small{display:block;color:var(--muted)}.stchk.ok span{color:var(--muted);text-decoration:line-through}.stchk.ok small{text-decoration:none}
+.stlayout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start}.stlist{padding:10px;max-height:calc(100vh - 220px);overflow:auto;position:sticky;top:12px}
+.stgroup{font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 6px 4px}
+.stitem{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:7px;border-radius:10px;background:none;border:0;cursor:pointer;color:inherit}.stitem:hover{background:var(--surface-2,#f4f6fb)}.stitem.on{background:var(--brand-soft,#ecebf8)}.stitem b{display:block;font-size:14px;line-height:1.2}.stitem small{display:block;color:var(--muted);font-size:12px}
+.stth{width:44px;height:44px;border-radius:9px;overflow:hidden;border:1px solid var(--line);flex:none;background:#fff}
+.stfh{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:18px 20px;border-bottom:1px solid var(--line)}.stfph{width:160px;border-radius:12px;border:1px solid var(--line);flex:none}
+.stspecs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;margin:0;padding:16px 20px;border-bottom:1px solid var(--line)}.stspecs dt{font-size:12px;color:var(--muted)}.stspecs dd{margin:2px 0 0;font-weight:600}
+.stlogi{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.stbox{display:flex;gap:12px;align-items:center;background:var(--brand-soft,#ecebf8);border-radius:10px;padding:12px 14px}.stbox.off{background:var(--surface-2,#f4f6fb);color:var(--muted)}.stbox small{display:block;color:var(--muted);font-weight:400}.stbig{font-size:30px;line-height:1;color:var(--brand)}
+.stcols{display:grid;grid-template-columns:1fr 1fr}.stcols section{padding:16px 20px}.stcols section+section{border-left:1px solid var(--line)}.stcols h3{font-size:15px;margin:0 0 6px}
+.stli{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}.stli:first-of-type{border-top:0}.stli small{display:block;color:var(--muted)}
+.stlisbox{margin-top:10px;border:1px solid var(--brand);border-radius:10px;padding:8px 14px 10px}
+.stsw{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2,#f4f6fb);cursor:pointer}.stsw input{width:18px;height:18px;margin-top:2px;accent-color:var(--brand)}.stsw small{display:block;color:var(--muted);font-weight:400}
+.stkt{display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--line);overflow-x:auto}.stkt button{display:flex;gap:6px;align-items:center;padding:9px 12px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap}.stkt button.on{border-bottom-color:var(--brand);color:var(--ink)}.stn{font-size:12px;background:var(--surface-2,#f4f6fb);border:1px solid var(--line);border-radius:99px;padding:0 7px}
+.strow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.strow .inp{flex:1;min-width:0}
+@media(min-width:1500px){.sttabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:1100px){.stlayout{grid-template-columns:1fr}.stlist{position:static;max-height:260px}}
+@media(max-width:700px){.sttabs{grid-template-columns:repeat(2,minmax(0,1fr))}.sttabs>button small{display:none}.sttabs>button{padding:9px}.stcols{grid-template-columns:1fr}.stcols section+section{border-left:0;border-top:1px solid var(--line)}.stfph{width:100%}.strow{flex-wrap:wrap}}
 .seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px;overflow-x:auto}
 .seg button{padding:7px 12px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap}
 .seg button.on{background:var(--brand);color:#fff}
@@ -1234,6 +1270,7 @@ const DB = {
   config: {},
   // Inventario: equipos instalados por sede (con N° de serie) — fuente de los cronogramas
   series: [],
+  fichas: [], kits: [], proyectos: [],   // Servicio técnico: fichas técnicas, kits de repuestos e instalaciones
   docsIA: [],   // solo manuales que sube Galénica (sin fuentes de internet)
 };
 const hashPin = s => { let h1=0xdeadbeef^7, h2=0x41c6ce57^7; for(const ch of String(s)){ const c=ch.charCodeAt(0); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677);} h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); return (4294967296*(2097151&h2)+(h1>>>0)).toString(36); };
@@ -1314,7 +1351,7 @@ function netUI(){
   b.innerHTML=`<span>${off?'● Sin conexión · modo sin internet':'⏳ Enviando a la nube…'}</span>${n?`<b>${n} pendiente${n>1?'s':''} de enviar</b>`:''}${!off&&n?'<button data-a="cola-ya">Enviar ahora</button>':''}`;
 }
 function aplicarDD(dd){
-  ['recursos','equipos','certificados','kb','series','checklists'].forEach(k=>{ if(Array.isArray(dd[k])) DB[k]=dd[k]; }); if(dd.config) DB.config=dd.config;
+  ['recursos','equipos','certificados','kb','series','checklists','fichas','kits','proyectos'].forEach(k=>{ if(Array.isArray(dd[k])) DB[k]=dd[k]; }); if(dd.config) DB.config=dd.config; S.stLoaded=true;
   DB.clientes=dd.clientes||[]; DB.usuarios=dd.usuarios||[]; DB.accesos=dd.accesos||[]; DB.tickets=dd.tickets||[]; DB.iaLog=dd.iaLog||[]; DB.vistas=dd.vistas||[]; DB.docsIA=dd.docsIA||[]; DB.ots=dd.ots||[]; DB.firmas=dd.firmas||{}; S.engs=null;
   (S.colaItems||[]).forEach(it=>{ // lo que aún no se envió se sigue viendo en pantalla
     if(it.tipo==='ot'){ if(!DB.ots.some(x=>x.id===it.ot.id)) DB.ots.unshift({...it.ot,pdf:URL.createObjectURL(it.pdf),sync:'pendiente'}); }
@@ -2164,8 +2201,8 @@ function Cols(data,{color='#14A89A',fmt=soles}={}){
 }
 const KpiAh=(i,c,v,l,f)=>`<div class="card kpi kah"><div class="ic ${c}">${ic(i)}</div><div style="min-width:0"><div class="v">${v}</div><div class="l">${l}</div>${f?`<div class="fx">${f}</div>`:''}</div></div>`;
 
-const AvisoConector=()=>{ const pend=iaPend('get').length; if(!S.cloud||!S.conn.ver||S.conn.ver>=8) return '';   // ver=0: versión aún no conocida (datos en caché / sin conexión) → no avisar
-  return `<div class="note" style="background:#fff6e8;border-color:#f3d39b;margin-bottom:14px">${ic('shield')}<span><b>El conector de Google está desactualizado</b>: no puede guardar los casos que resuelve la IA, por eso no se cuentan${pend?` (${pend} pendiente${pend>1?'s':''} en este navegador)`:''}. En Apps Script pega el código nuevo y publica: <b>Implementar → Administrar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar</b>. Luego presiona aquí: <button class="btn btn-sm btn-primary" data-a="sync" style="margin-left:4px">${ic('refresh')} Actualizar datos</button></span></div>`; };
+const AvisoConector=()=>{ const pend=iaPend('get').length; if(!S.cloud||!S.conn.ver||S.conn.ver>=18) return '';   // ver=0: versión aún no conocida (datos en caché / sin conexión) → no avisar
+  return `<div class="note" style="background:#fff6e8;border-color:#f3d39b;margin-bottom:14px">${ic('shield')}<span><b>El conector de Google está desactualizado</b>: le faltan funciones nuevas: lo que registres en Servicio técnico (fichas, kits e instalaciones) y los casos de la IA no se guardarían en la nube${pend?` (${pend} pendiente${pend>1?'s':''} en este navegador)`:''}. En Apps Script pega el código nuevo y publica: <b>Implementar → Administrar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar</b>. Luego presiona aquí: <button class="btn btn-sm btn-primary" data-a="sync" style="margin-left:4px">${ic('refresh')} Actualizar datos</button></span></div>`; };
 function CorrCols(per){
   const ks=mesesPer(per), cols={Cerrado:'#1ea672',Abierto:'#d64545'};
   const data=ks.map(k=>{ const g=DB.tickets.filter(t=>!porIA(t)&&ym(t.fecha)===k); const top=contar(g,t=>t.cliente).slice(0,3).map(([s,n])=>`${s}: ${n}`).join(' · ');
@@ -2501,17 +2538,193 @@ function ATest(){
       r.res?`${SolCard({kid:r.res.k.id,conf:r.res.conf,eq:r.eq,checks:r.res.k.pasos.map(()=>false),state:'ok'},-1)}<div class="dbg" style="margin-top:10px">Solución usada: ${esc(r.res.k.id)} · "${esc(r.res.k.titulo)}"\nPuntaje: ${r.res.score} · Coincidencia: ${r.res.conf}%</div>`
       :`<div class="card pad"><b>La IA no encontró una solución para este mensaje.</b><p class="sub" style="margin:6px 0 12px">Enséñale creando una nueva solución con estas palabras como síntomas.</p><button class="btn btn-primary" data-a="kb-from-test">${ic('brain')} Enseñar esta solución</button></div>`}</div></div>`;
 }
+const ST_SEED={"fichas":[{"agua":{"capacidad":"","consumo":"","detalle":"","requiere":false,"tipo":"Agua desionizada tipo I"},"area":"Inmunología","consumibles":[],"dimensiones":"","dimensionesCaja":"","estibadores":2,"frecuencia":"MP6","horasCapacitacion":"","horasInstalacion":"","lis":[],"lisProtocolo":"","lisPuerto":"","marca":"Beckman Coulter","modelo":"AQUIOS CL Flow Cytometer","montacarga":false,"montacargaDetalle":"","nombre":"Analizador de Citometria","notas":"","peso":"","pesoCaja":"","requisitos":[{"cantidad":1,"detalle":"","tipo":"ups"},{"cantidad":1,"detalle":"","tipo":"tierra"}],"tipoCorto":"Analizador","voltaje":"220 V AC, 60 Hz","id":"e-beckman-coulter-aquios-c"},{"agua":{"capacidad":"","consumo":"","detalle":"","requiere":false,"tipo":"Agua desionizada tipo I"},"area":"Hematología","consumibles":[{"cantidad":"1","nombre":"DIL-A","tipo":"Diluyente","unidad":"Caja"},{"cantidad":"1","nombre":"LYA-1","tipo":"Reactivo","unidad":"Botella"},{"cantidad":"1","nombre":"LYA-2","tipo":"Reactivo","unidad":"Botella"},{"cantidad":"1","nombre":"LYA-3","tipo":"Reactivo","unidad":"Botela"},{"cantidad":"1","nombre":"LIMPIADOR CLE-P","tipo":"Cleaner","unidad":"Frasco"}],"dimensiones":"65cm x 61cm x 55cm","dimensionesCaja":"","estibadores":2,"frecuencia":"MP6","horasCapacitacion":4,"horasInstalacion":8,"lis":[{"detalle":"1","item":"Patch cord cat 6"}],"lisProtocolo":"","lisPuerto":"RJ45","marca":"Dymind","modelo":"DH76","montacarga":false,"montacargaDetalle":"","nombre":"Analizador de Hematologia","notas":"","peso":"60","pesoCaja":"","requisitos":[{"cantidad":1,"detalle":"2  Kva","tipo":"ups"},{"cantidad":1,"detalle":"2  Kva","tipo":"transformador"}],"tipoCorto":"Analizador","voltaje":"220 V AC, 60 Hz","id":"e-dymind-dh76"},{"agua":{"capacidad":"","consumo":"","detalle":"","requiere":false,"tipo":"Agua desionizada tipo I"},"area":"Hemoglobina glicosilada","consumibles":[],"dimensiones":"","dimensionesCaja":"","estibadores":1,"frecuencia":"MPA","horasCapacitacion":4,"horasInstalacion":2,"lis":[],"lisProtocolo":"","lisPuerto":"","marca":"Lifotronic","modelo":"Gh900Plus","montacarga":false,"montacargaDetalle":"","nombre":"Analizador de glicosilada","notas":"","peso":"","pesoCaja":"","requisitos":[{"cantidad":1,"detalle":"","tipo":"ups"},{"cantidad":1,"detalle":"","tipo":"tierra"}],"tipoCorto":"Analizador","voltaje":"220 V AC, 60 Hz","id":"e-lifotronic-gh900plus"},{"agua":{"capacidad":"60","consumo":"20","detalle":"","requiere":true,"tipo":"Agua desionizada tipo I"},"area":"Hemoglobina glicosilada","consumibles":[],"dimensiones":"30cm x 42cm x 55cm","estibadores":2,"frecuencia":"MP6","horasCapacitacion":4,"horasInstalacion":8,"lis":[{"detalle":"La PC del LIS o una dedicada junto al equipo","item":"PC con puerto serial o de red para la interfaz"},{"detalle":"Según la salida de datos del equipo","item":"Cable RS-232 o RJ45"},{"detalle":"Confirmar con el proveedor del LIS","item":"Protocolo configurado (ASTM / HL7)"},{"detalle":"Solicitar a TI del hospital","item":"IP fija y punto de red"},{"detalle":"Validar con muestras reales antes de cerrar","item":"Prueba de transmisión de resultados"}],"lisProtocolo":"","lisPuerto":"","marca":"Lifotronic","modelo":"H9","nombre":"Analizador de glicosilada","notas":"Datos de ejemplo: verificar requisitos, peso y alimentación con el manual del fabricante.","peso":"80","requisitos":[{"cantidad":1,"detalle":"Confirmar capacidad con el manual","tipo":"ups"},{"cantidad":1,"detalle":"","tipo":"tierra"},{"cantidad":1,"detalle":"Superficie estable y nivelada","tipo":"mesa"},{"cantidad":1,"detalle":"Recipiente o desagüe para residuos","tipo":"desague"}],"tipoCorto":"Analizador","voltaje":"220 V AC, 60 Hz","id":"e-lifotronic-h9"},{"agua":{"capacidad":"","consumo":"","detalle":"","requiere":true,"tipo":"Agua desionizada tipo I"},"area":"Coagulación","consumibles":[{"cantidad":"1","nombre":"Cubetas","tipo":"Otro","unidad":"Bolsa"},{"cantidad":"1","nombre":"Clean I","tipo":"Cleaner","unidad":"Unidad"},{"cantidad":"1","nombre":"Clean  II","tipo":"Cleaner","unidad":"Unidad"},{"cantidad":"1","nombre":"Tromponina","tipo":"Reactivo","unidad":"Unidad"},{"cantidad":"1","nombre":"Tromponina","tipo":"Control","unidad":"Unidad"},{"cantidad":"1","nombre":"Agua 5L","tipo":"Otro","unidad":"Botella"}],"dimensiones":"78cm x 90cm x 70cm","dimensionesCaja":"Sin dato","estibadores":4,"frecuencia":"MP6","horasCapacitacion":8,"horasInstalacion":16,"lis":[{"detalle":"Intel Core i5 / 8Gb Ram / 512 GB SSD (Sólido) o 1 TB HDD (Mecánico)","item":"All In On (Referencial: 24-cb1009la)"},{"detalle":"4","item":"Patch cord cat 6"},{"detalle":"TpLink 5 Puertos 10/100/1000","item":"Switch"},{"detalle":"Modelo: CBX-N10","item":"Lector de barra"}],"lisProtocolo":"","lisPuerto":"RJ45","marca":"Siemens Healthineers","modelo":"CS 2500","montacarga":true,"montacargaDetalle":"","nombre":"Analizador de Coagulacion","notas":"Llenar la botella de agua cuando necesite","peso":"110","pesoCaja":"","requisitos":[{"cantidad":1,"detalle":"3  Kva","tipo":"ups"},{"cantidad":1,"detalle":"3 Kva","tipo":"transformador"},{"cantidad":1,"detalle":"Hp 4003dw","tipo":"impresora"},{"cantidad":1,"detalle":"10285134 - Float Switch No19","tipo":"otro"},{"cantidad":1,"detalle":"11239219 - Sysmex 2500 Siemens ES Country Kit","tipo":"otro"},{"cantidad":1,"detalle":"11239235 - CS2500 Supply Parts For Siemens OUS","tipo":"otro"},{"cantidad":1,"detalle":"BUSCAR- PNEUMATIC UNIT PU-17 (220v)","tipo":"otro"}],"tipoCorto":"Analizador","voltaje":"220 V AC, 60 Hz","id":"e-siemens-healthineers-cs-"},{"agua":{"capacidad":"","consumo":"6","detalle":"","requiere":true,"tipo":"Agua desionizada tipo I"},"area":"Inmunología","consumibles":[{"cantidad":"1","nombre":"Cubetas","tipo":"Otro","unidad":""},{"cantidad":"1","nombre":"Reactivo de perlas","tipo":"Reactivo","unidad":""},{"cantidad":"1","nombre":"Reactivo","tipo":"Reactivo","unidad":""},{"cantidad":"1","nombre":"Wash","tipo":"Wash","unidad":""},{"cantidad":"1","nombre":"Probe cleanning","tipo":"Otro","unidad":""},{"cantidad":"1","nombre":"Diluyente","tipo":"Diluyente","unidad":""},{"cantidad":"1","nombre":"Tubo primario","tipo":"Otro","unidad":""},{"cantidad":"1","nombre":"Calibrador","tipo":"Calibrador","unidad":""},{"cantidad":"1","nombre":"Control","tipo":"Control","unidad":""},{"cantidad":"1","nombre":"Pipeta ml","tipo":"Otro","unidad":""},{"cantidad":"1","nombre":"Pipeta Ul","tipo":"Otro","unidad":""}],"dimensiones":"236cm x 114cm x 165cm","dimensionesCaja":"","estibadores":3,"frecuencia":"MP6","horasCapacitacion":8,"horasInstalacion":20,"lis":[{"detalle":"","item":"Patch cord cat 6"}],"lisProtocolo":"","lisPuerto":"RJ45","marca":"Siemens Healthineers","modelo":"Immulite 2000 Xpi","montacarga":true,"montacargaDetalle":"","nombre":"Analizador de Inmunologia","notas":"","peso":"363","pesoCaja":"","requisitos":[{"cantidad":1,"detalle":"3  Kva","tipo":"ups"},{"cantidad":1,"detalle":"3  Kva","tipo":"transformador"},{"cantidad":1,"detalle":"10373217 - KIT, STARTER/ACCESSORY IMM 2000 XPI","tipo":"otro"},{"cantidad":1,"detalle":"10389727 - CORD, POWER, DOMESTIC/JAPAN","tipo":"otro"},{"cantidad":1,"detalle":"11596395 - KEYBOARD INTL WHITE MAGFIX","tipo":"otro"},{"cantidad":1,"detalle":"11597449 - KEYBOARD DRAPE M/M SPANISH","tipo":"otro"},{"cantidad":1,"detalle":"Enchufe levinton 15A","tipo":"ups"},{"cantidad":1,"detalle":"HP 4003Dw","tipo":"impresora"}],"tipoCorto":"Analizador","voltaje":"220 V AC, 60 Hz","id":"e-siemens-healthineers-imm"},{"agua":{"capacidad":"","consumo":"","detalle":"","requiere":false,"tipo":"Agua desionizada tipo I"},"area":"Gases arteriales","consumibles":[{"cantidad":"1","nombre":"Cartucho de lavado","tipo":"Reactivo","unidad":""},{"cantidad":"1","nombre":"Cartucho de medida","tipo":"Reactivo","unidad":""},{"cantidad":"1","nombre":"Cartucho AQC","tipo":"Reactivo","unidad":""}],"dimensiones":"30cm x 42cm x 55cm","dimensionesCaja":"50cm x 58cm x 70cm","estibadores":1,"frecuencia":"MPA","horasCapacitacion":8,"horasInstalacion":4,"lis":[{"detalle":"Intel Core i5 / 8Gb Ram / 512 GB SSD (Sólido) o 1 TB HDD (Mecánico)","item":"All In On (Referencial: 24-cb1009la)"},{"detalle":"Zebra, Modelo ZD230","item":"Impresora de etiqueta"},{"detalle":"CBX-N10","item":"Lectora de codigo de barra"}],"lisProtocolo":"","lisPuerto":"RJ45","marca":"Siemens Healthineers","modelo":"Rapidpoint 500e","montacarga":false,"montacargaDetalle":"","nombre":"Analizador de Gases","notas":"","peso":"17","pesoCaja":"25","requisitos":[{"cantidad":1,"detalle":"2  Kva","tipo":"ups"},{"cantidad":1,"detalle":"2 Kva","tipo":"transformador"},{"cantidad":1,"detalle":"HP 4003Dw","tipo":"impresora"},{"cantidad":1,"detalle":"Box1 (Codigo 214124)","tipo":"otro"}],"tipoCorto":"Analizador","voltaje":"220 V AC, 60 Hz","id":"e6"}],"kits":[{"equipoId":"e-siemens-healthineers-imm","notas":"","tipos":{"MP6":[{"cantidad":1,"codigo":"1245522","nombre":"Kit Semenstral","notas":"","unidad":"und"}]},"id":"e-siemens-healthineers-imm"},{"equipoId":"e-lifotronic-h9","notas":"","tipos":{"MP6":[{"cantidad":1,"codigo":"21312413","nombre":"Six valve VICI","notas":"","unidad":"und"}],"MPA":[{"cantidad":1,"codigo":"214141","nombre":"filtro","notas":"","unidad":"und"}]},"id":"e-lifotronic-h9"}],"proyectos":[{"checks":{"0_l0":true,"0_l1":true,"0_l2":true,"0_l3":true,"0_l4":true,"0_r0":true,"0_r1":true,"0_r2":true,"0_r3":true,"0_w":true},"estado":"Logística","fecha":"2026-11-08","institucion":"Hospital Trujillo","items":[{"equipoId":"e-lifotronic-h9","serie":""}],"lis":true,"nombre":"Instalacion Gh900 - Trujillo","notas":"","responsable":"Morella","id":"pj-i5pd3l","creado":"2026-11-04"}]};
+/* ============ SERVICIO TÉCNICO UNIFICADO: inicio · equipos instalados · mantenimientos · instalaciones · fichas · kits ============ */
+const ST_TABS=[['inicio','home','Inicio','Lo que hay que hacer hoy'],['inv','cpu','Equipos instalados','Series, sedes y cronogramas'],['mp','cal','Mantenimientos','Control de MP mes a mes'],['inst','wrench','Instalaciones','Proyectos paso a paso'],['fichas','book','Fichas técnicas','Qué necesita cada equipo'],['kits','flask','Kits de repuestos','Repuestos por tipo de MP']];
+const PJ_ESTADOS=['Por iniciar','Logística','Instalación','Capacitación','Cerrado'];
+const REQ_TIPOS=[['ups','UPS'],['transformador','Transformador de aislamiento'],['estabilizador','Estabilizador de voltaje'],['impresora','Impresora'],['pc','PC / laptop'],['lector','Lector de código de barras'],['agua','Agua desionizada / destilada'],['desague','Desagüe'],['red','Punto de red'],['tierra','Tomacorriente con línea a tierra'],['mesa','Mesa / espacio'],['aire','Aire acondicionado'],['otro','Otro']];
+const reqLabel=k=>(REQ_TIPOS.find(t=>t[0]===k)||[k,k])[1];
+const CONS_TIPOS=['Reactivo','Wash','Cleaner','Diluyente','Lisante','Calibrador','Control','Papel de impresora','Otro'];
+const AGUA_TIPOS=['Agua desionizada tipo I','Agua desionizada tipo II','Agua destilada','Agua purificada (ósmosis inversa)'];
+const LIS_STD=[['PC con puerto serial o de red para la interfaz','La PC del LIS o una dedicada junto al equipo'],['Cable RS-232 o RJ45','Según la salida de datos del equipo'],['Convertidor USB a serial','Solo si la PC no tiene puerto serial'],['Protocolo configurado (ASTM / HL7)','Confirmar con el proveedor del LIS'],['IP fija y punto de red','Solicitar a TI del hospital'],['Coordinación con TI y proveedor del LIS','Fecha de integración acordada'],['Prueba de transmisión de resultados','Validar con muestras reales antes de cerrar']];
+const KIT_MPS=['MP1','MP3','MP6','MPA'];
+const MP_NOMBRE={MP1:'mensual',MP3:'trimestral',MP6:'semestral',MPA:'anual'};
+const fichaOf=id=>(DB.fichas||[]).find(f=>f.id===id)||null;
+const kitOf=id=>(DB.kits||[]).find(k=>k.id===id)||null;
+const pjBy=id=>(DB.proyectos||[]).find(p=>p.id===id);
+const horasTxt=n=>{ n=+n; return n?n+(n===1?' hora':' horas'):'—'; };
+const eqFull=id=>{ const e=eqById(id); return ((e.marca||'')+' '+(e.modelo||'')).trim()||'—'; };
+
+/* Primera vez: copia los datos que ya estaban en la app anterior de Servicio Técnico */
+function stSeed(){
+  if(S._stSeeded) return; S._stSeeded=true;
+  if(S.cloud&&!S.stLoaded) return;
+  let cambio=false;
+  if(!Array.isArray(DB.fichas)) DB.fichas=[]; if(!Array.isArray(DB.kits)) DB.kits=[]; if(!Array.isArray(DB.proyectos)) DB.proyectos=[];
+  if(DB.config&&DB.config.stSeed) return;
+  const seed=ST_SEED;
+  seed.fichas.forEach(f=>{ if(!DB.equipos.some(e=>e.id===f.id)) DB.equipos.push({id:f.id,marca:f.marca,modelo:f.modelo,area:f.area,art:'floor-medium',foto:'',desc:'',frecuencia:f.frecuencia||'MP6',nombre:f.nombre||'',tipoCorto:f.tipoCorto||''}); if(!fichaOf(f.id)){ const c=JSON.parse(JSON.stringify(f)); ['marca','modelo','area','nombre','tipoCorto','frecuencia'].forEach(k=>delete c[k]); c.id=f.id; DB.fichas.push(c); cambio=true; } });
+  seed.kits.forEach(k=>{ if(!kitOf(k.id)){ DB.kits.push(JSON.parse(JSON.stringify(k))); cambio=true; } });
+  seed.proyectos.forEach(p=>{ if(!pjBy(p.id)){ DB.proyectos.push(JSON.parse(JSON.stringify(p))); cambio=true; } });
+  DB.config=DB.config||{}; DB.config.stSeed=1;
+  if(cambio&&S.cloud){ saveCol('equipos'); saveCol('fichas'); saveCol('kits'); saveCol('proyectos'); saveCol('config'); }
+}
+
 function AST(){
   if(!S.stUnlocked) return STLock();
-  const t=S.stTab||'inv';
-  return `<div class="toolbar" style="margin-top:0"><div class="seg big">
-      <button class="${t==='inv'?'on':''}" data-a="st-tab" data-v="inv">${ic('cpu')} Inventario y cronogramas</button>
-      <button class="${t==='mp'?'on':''}" data-a="st-tab" data-v="mp">${ic('cal')} Control de MP${mpVencidos().length?` <span class="chip red" style="padding:0 7px">${mpVencidos().length}</span>`:''}</button>
-      <button class="${t==='app'?'on':''}" data-a="st-tab" data-v="app">${ic('wrench')} Proyectos, kits y fichas</button>
-      <button class="${t==='clave'?'on':''}" data-a="st-tab" data-v="clave">${ic('shield')} Clave</button></div>
-    <div class="spacer"></div><button class="btn btn-ghost btn-sm" data-a="st-lock">${ic('shield')} Bloquear</button></div>
-    ${t==='app'?ASTApp():t==='clave'?ASTClave():t==='mp'?AControlMP():AInventario()}`;
+  if(!ST_TABS.some(x=>x[0]===S.stTab)&&S.stTab!=='clave') S.stTab='inicio';
+  stSeed();
+  const t=S.stTab, venc=mpVencidos().length;
+  const cuerpo={inicio:STInicio,inv:AInventario,mp:AControlMP,inst:STInstal,fichas:STFichas,kits:STKits,clave:ASTClave}[t]();
+  return `<div class="sttabs">${ST_TABS.map(([k,i,l,d])=>`<button class="${t===k?'on':''}" data-a="st-tab" data-v="${k}"><span class="sti">${ic(i)}</span><span><b>${l}${k==='mp'&&venc?` <span class="chip red" style="padding:0 7px">${venc}</span>`:''}</b><small>${d}</small></span></button>`).join('')}
+    <div class="stright"><button class="btn btn-ghost btn-sm" data-a="st-tab" data-v="clave" title="Cambiar la clave de esta sección">${ic('shield')} Clave</button><button class="btn btn-ghost btn-sm" data-a="st-lock">${ic('logout')} Bloquear</button></div></div>
+    <div class="stbody">${cuerpo}</div>`;
 }
+
+/* ---------- INICIO ---------- */
+function STInicio(){
+  const [hy,hm]=mesHoy(), lista=mpMes(hy,hm), pend=lista.filter(o=>!o.hecho), venc=mpVencidos();
+  const activos=DB.series.filter(x=>!x.desinstalado).length, proys=(DB.proyectos||[]).filter(p=>(p.estado||'Por iniciar')!=='Cerrado');
+  const prox=[]; { let y=hy,m=hm; for(let i=0;i<3;i++){ mpMes(y,m).filter(o=>!o.hecho).forEach(o=>prox.push(o)); m++; if(m>12){m=1;y++;} } }
+  return `<div class="stactions"><button class="btn btn-primary" data-a="ser-form">${ic('plus')} Registrar equipo instalado</button><button class="btn" data-a="pj-form">${ic('plus')} Nueva instalación</button><button class="btn btn-ghost" data-a="st-tab" data-v="mp">${ic('cal')} Ver mantenimientos del mes</button></div>
+  <div class="grid g4">${Kpi('cpu','ic-teal',activos,'Equipos instalados')}${Kpi('cal','ic-amber',pend.length,`MP pendientes en ${MESES[hm-1]}`)}${Kpi('alert','ic-red',venc.length,'Urgentes fuera de mes')}${Kpi('wrench','ic-blue',proys.length,'Instalaciones en curso')}</div>
+  ${venc.length?`<div class="note" style="margin-top:14px;background:#fff3f4;border-color:#f2c3c8">${ic('alert')}<span><b>${venc.length} mantenimiento${venc.length>1?'s':''} no se culminó en su mes.</b> Revísalos en <button class="linkbtn" data-a="st-tab" data-v="mp"><b>Mantenimientos</b></button>.</span></div>`:''}
+  <div class="grid g2" style="margin-top:16px;align-items:start">
+    <div class="card" style="overflow:hidden"><div class="stch"><div><b>Próximos mantenimientos</b><div class="sub" style="font-size:12.5px">Este mes y los dos siguientes · solo los que faltan culminar</div></div></div>
+      ${prox.length?`<div class="tbl-wrap"><table class="tb"><thead><tr><th>Mes</th><th>Plan</th><th>Equipo</th><th>Sede</th></tr></thead><tbody>${prox.slice(0,14).map(o=>`<tr class="clk" data-a="ser-crono" data-id="${esc(o.s.serie)}"><td><b>${MESES[o.m-1].slice(0,3)} ${o.y}</b></td><td>${mpChip(o.c)}</td><td>${esc(eqFull(o.s.equipoId))}<div class="sub" style="font-size:12px">Serie ${esc(o.s.serie)}</div></td><td>${esc(cliOfSerie(o.s).nombre)}</td></tr>`).join('')}</tbody></table></div>${prox.length>14?`<div class="sub" style="padding:10px 16px;font-size:12.5px">y ${prox.length-14} más…</div>`:''}`:Empty('No hay mantenimientos pendientes en los próximos tres meses.')}</div>
+    <div class="card" style="overflow:hidden"><div class="stch"><div><b>Instalaciones en curso</b><div class="sub" style="font-size:12.5px">Toca una para ver su lista de pendientes</div></div><button class="btn btn-ghost btn-sm" data-a="pj-form">${ic('plus')} Nueva</button></div>
+      ${proys.length?proys.map(p=>{ const c=pjCheck(p); return `<div class="stpj" data-a="pj-open" data-id="${p.id}"><div style="flex:1;min-width:0"><b>${esc(p.nombre)}</b><div class="sub" style="font-size:12.5px">${esc(p.institucion||'')} · <span class="chip blue">${esc(p.estado||'Por iniciar')}</span></div><div class="stbar"><i style="width:${c.pct}%"></i></div></div><b class="stpct">${c.pct}%</b></div>`; }).join(''):Empty('No hay instalaciones en curso.')}</div>
+  </div>`;
+}
+
+/* ---------- INSTALACIONES (proyectos) ---------- */
+function pjCheck(p){
+  const groups=[]; let total=0, done=0; const ck=p.checks||{};
+  (p.items||[]).forEach((it,i)=>{ const e=eqById(it.equipoId), f=fichaOf(it.equipoId)||{}, rows=[];
+    (f.requisitos||[]).forEach((r,j)=>{ const k=`${i}_r${j}`; rows.push({k,txt:(r.cantidad>1?r.cantidad+' × ':'')+reqLabel(r.tipo),det:r.detalle,ok:!!ck[k]}); });
+    (f.consumibles||[]).forEach((c,j)=>{ const k=`${i}_c${j}`; rows.push({k,txt:(c.cantidad?c.cantidad+' '+(c.unidad||'')+' · ':'')+c.nombre,det:c.tipo,ok:!!ck[k]}); });
+    if(f.montacarga){ const k=`${i}_m`; rows.push({k,txt:'Montacarga',det:f.montacargaDetalle||'',ok:!!ck[k]}); }
+    if(f.agua&&f.agua.requiere){ const k=`${i}_w`; rows.push({k,txt:'Equipo de agua'+(f.agua.capacidad?' de '+f.agua.capacidad+' L/h':''),det:f.agua.tipo||'',ok:!!ck[k]}); }
+    if(p.lis) (f.lis||[]).forEach((r,j)=>{ const k=`${i}_l${j}`; rows.push({k,txt:r.item,det:r.detalle,ok:!!ck[k],lis:true}); });
+    rows.forEach(r=>{ total++; if(r.ok) done++; }); groups.push({e,f,serie:it.serie,rows,sinFicha:!fichaOf(it.equipoId)}); });
+  return {groups,total,done,pct:total?Math.round(done/total*100):0};
+}
+const pjEstib=p=>(p.items||[]).reduce((n,it)=>Math.max(n,+((fichaOf(it.equipoId)||{}).estibadores||0)),0);
+function STInstal(){
+  const p=S.stPj&&pjBy(S.stPj); if(p) return STInstalDet(p);
+  const all=DB.proyectos||[];
+  return `<div class="stactions"><div style="flex:1"><h2 class="t" style="font-size:18px;margin:0">Instalaciones</h2><div class="sub" style="font-size:13.5px">Sigue cada instalación desde la logística hasta el cierre. La lista de pendientes se arma sola con la ficha técnica de cada equipo.</div></div><button class="btn btn-primary" data-a="pj-form">${ic('plus')} Nueva instalación</button></div>
+  ${!all.length?Empty('Todavía no hay instalaciones. Crea una para seguir su avance y su lista de lo que hace falta.'):''}
+  <div class="stboard">${PJ_ESTADOS.map(st=>{ const ps=all.filter(p=>(p.estado||'Por iniciar')===st).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+    return `<div class="stcol"><h3>${st}<span>${ps.length}</span></h3>${ps.map(p=>{ const c=pjCheck(p), est=pjEstib(p); return `<div class="stcard" data-a="pj-open" data-id="${p.id}"><b>${esc(p.nombre)}</b><div class="sub" style="font-size:12.5px">${esc(p.institucion||'')}</div><div class="stbar"><i style="width:${c.pct}%"></i></div><div class="stmeta"><span>${c.done}/${c.total} listos</span>${p.lis?'<span class="chip blue">LIS</span>':''}<span>${(p.items||[]).length} equipo${(p.items||[]).length===1?'':'s'}${est?` · ${est} estibador${est===1?'':'es'}`:''}</span></div>${p.fecha?`<div class="stmeta"><span>Meta: ${fmtD(p.fecha)}</span></div>`:''}</div>`; }).join('')||'<div class="sub" style="font-size:12.5px;padding:6px 4px">—</div>'}</div>`; }).join('')}</div>`;
+}
+function STInstalDet(p){
+  const c=pjCheck(p), est=pjEstib(p), idx=Math.max(0,PJ_ESTADOS.indexOf(p.estado||'Por iniciar'));
+  const sumH=f=>(p.items||[]).reduce((s,it)=>s+(+((fichaOf(it.equipoId)||{})[f])||0),0), dI=sumH('horasInstalacion'), dC=sumH('horasCapacitacion');
+  return `<div class="stactions"><button class="btn btn-ghost" data-a="pj-back">${ic('arrow')} <span style="margin-left:-2px">Volver a instalaciones</span></button><div class="spacer"></div><button class="btn" data-a="pj-form" data-id="${p.id}">${ic('edit')} Editar</button><button class="btn btn-ghost" data-a="pj-del" data-id="${p.id}">${ic('trash')} Eliminar</button></div>
+  <div class="card pad"><h2 class="t" style="font-size:20px;margin:0">${esc(p.nombre)}</h2><div class="sub">${esc(p.institucion||'')}${p.responsable?' · Responsable: '+esc(p.responsable):''}${p.fecha?' · Meta: '+fmtD(p.fecha):''}</div>
+    <div class="stsub">Etapa de la instalación <span class="sub">(toca una para cambiarla)</span></div>
+    <div class="ststeps">${PJ_ESTADOS.map((s,i)=>`<button class="${i===idx?'now':i<idx?'done':''}" data-a="pj-estado" data-id="${p.id}" data-v="${s}">${i<idx?ic('check')+' ':''}${s}</button>`).join('')}</div>
+    <div class="grid g4" style="margin-top:14px">${Kpi('check','ic-teal',c.pct+'%',`${c.done} de ${c.total} listos`)}${Kpi('cpu','ic-blue',(p.items||[]).length,'Equipos')}${Kpi('user','ic-amber',est,'Estibadores (máx. por equipo)')}${Kpi('chat','ic-violet',p.lis?'Sí':'No','Integración con LIS')}</div>
+    ${dI||dC?`<p style="margin:14px 0 0;font-size:14px">Duración estimada: <b>${horasTxt(dI)}</b> de instalación y <b>${horasTxt(dC)}</b> de capacitación${(p.items||[]).length>1?' <span class="sub">(suma de los equipos)</span>':''}.</p>`:''}</div>
+  <div class="card pad" style="margin-top:16px"><h2 class="t" style="font-size:17px;margin:0 0 4px">Lista de lo que hace falta</h2><div class="sub" style="font-size:13px;margin-bottom:6px">Marca cada cosa cuando esté lista.</div>
+    ${c.groups.length?c.groups.map(g=>`<div class="stgrp"><h3>${esc(eqFull(g.e.id))}${g.serie?` <span class="sub" style="font-weight:500">Serie ${esc(g.serie)}</span>`:''}</h3>
+      ${g.sinFicha?`<div class="note">${ic('info')}<span>Este equipo aún no tiene ficha técnica. Complétala en <button class="linkbtn" data-a="st-ficha" data-id="${g.e.id}"><b>Fichas técnicas</b></button> y su lista aparecerá aquí.</span></div>`:''}
+      ${g.rows.map(r=>`<label class="stchk ${r.ok?'ok':''}"><input type="checkbox" data-a="pj-chk" data-id="${p.id}" data-k="${r.k}" ${r.ok?'checked':''}><span>${r.lis?'<span class="chip blue" style="margin-right:6px">LIS</span>':''}${esc(r.txt)}${r.det?`<small>${esc(r.det)}</small>`:''}</span></label>`).join('')||(g.sinFicha?'':'<div class="sub">Este equipo no tiene requisitos registrados.</div>')}</div>`).join(''):'<div class="sub">Agrega equipos a la instalación con “Editar” para generar la lista automáticamente.</div>'}</div>
+  ${p.notas?`<div class="card pad" style="margin-top:16px;white-space:pre-wrap"><b>Notas</b><div style="margin-top:4px">${esc(p.notas)}</div></div>`:''}`;
+}
+const pjItemRow=(it={})=>`<div class="strow"><select class="inp" name="it_eq">${DB.equipos.map(e=>`<option value="${e.id}" ${it.equipoId===e.id?'selected':''}>${esc(e.marca+' '+e.modelo)}</option>`).join('')}</select><input class="inp" name="it_serie" placeholder="N° de serie (opcional)" value="${esc(it.serie||'')}"><button type="button" class="iconbtn" data-a="st-row-rm" title="Quitar">${ic('x')}</button></div>`;
+function PjForm(){
+  const p=S.modal.id?pjBy(S.modal.id):{estado:'Por iniciar',responsable:(S.user&&S.user.nombre)||'',items:[{}]};
+  return W(S.modal.id?'Editar instalación':'Nueva instalación',`<form data-form="pj" id="fpj">
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">
+      <div class="fg" style="grid-column:1/-1"><label class="f">Nombre de la instalación</label><input class="inp" name="nombre" required placeholder="Ej. Instalación H9 · Hospital Trujillo" value="${esc(p.nombre||'')}"></div>
+      <div class="fg"><label class="f">Institución / sede</label><input class="inp" name="institucion" list="pjcli" value="${esc(p.institucion||'')}"><datalist id="pjcli">${DB.clientes.map(c=>`<option value="${esc(c.nombre)}">`).join('')}</datalist></div>
+      <div class="fg"><label class="f">Responsable</label><input class="inp" name="responsable" value="${esc(p.responsable||'')}"></div>
+      <div class="fg"><label class="f">Fecha meta</label><input class="inp" type="date" name="fecha" value="${esc(p.fecha||'')}"></div>
+      <div class="fg"><label class="f">Etapa</label><select class="inp" name="estado">${opt(PJ_ESTADOS,p.estado||'Por iniciar')}</select></div>
+      <label class="stsw" style="grid-column:1/-1"><input type="checkbox" name="lis" ${p.lis?'checked':''}> <span><b>El cliente pide integración con LIS</b><small>Agrega a la lista lo necesario para conectar el equipo.</small></span></label></div>
+    <div class="stsub" style="margin-top:16px">Equipos de esta instalación</div><div id="pjrows">${((p.items&&p.items.length)?p.items:[{}]).map(pjItemRow).join('')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-a="st-row-add" data-t="pj" style="margin-top:6px">${ic('plus')} Agregar otro equipo</button>
+    <div class="fg" style="margin-top:12px"><label class="f">Notas</label><textarea class="inp" name="notas" rows="3">${esc(p.notas||'')}</textarea></div></form>`,
+    `<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" type="submit" form="fpj">${ic('check')} Guardar</button>`,true);
+}
+
+/* ---------- FICHAS TÉCNICAS ---------- */
+function STFichas(){
+  const q=norm(S.stFq||''), list=[...DB.equipos].sort((a,b)=>(a.area||'').localeCompare(b.area||'')||(a.modelo||'').localeCompare(b.modelo||'')).filter(e=>!q||norm([e.marca,e.modelo,e.nombre,e.area].join(' ')).includes(q));
+  if(!S.stEq||!DB.equipos.some(e=>e.id===S.stEq)) S.stEq=(list[0]||DB.equipos[0]||{}).id;
+  let ult=null; const items=list.map(e=>{ const g=e.area!==ult?`<div class="stgroup">${esc(e.area||'Sin área')}</div>`:''; ult=e.area; return g+`<button class="stitem ${e.id===S.stEq?'on':''}" data-a="st-eq" data-id="${e.id}"><span class="stth"><div class="eqph" style="aspect-ratio:auto;width:100%;height:100%">${eqPhoto(e,false)}</div></span><span><b>${esc(e.marca)} ${esc(e.modelo)}</b><small>${fichaOf(e.id)?esc(e.nombre||''):'<i>Ficha pendiente</i>'}</small></span></button>`; }).join('');
+  const e=S.stEq&&eqById(S.stEq);
+  return `<div class="stactions"><div style="flex:1"><h2 class="t" style="font-size:18px;margin:0">Fichas técnicas</h2><div class="sub" style="font-size:13.5px">Todo lo que se necesita para instalar cada equipo: energía, agua, LIS, consumibles y personal.</div></div></div>
+  <div class="stlayout"><div class="card stlist"><label class="search" style="margin-bottom:8px">${ic('search')}<input data-in="st-fq" placeholder="Buscar marca, modelo o área…" value="${esc(S.stFq||'')}"></label>${items||'<div class="sub" style="padding:8px">Sin resultados.</div>'}
+      <div class="sub" style="font-size:12px;padding:8px 4px 0">¿Falta un modelo? Agrégalo en <b>Equipos y contenido</b>.</div></div>
+    ${e&&e.id?STFichaDet(e):Empty('Agrega primero un equipo en «Equipos y contenido».')}</div>`;
+}
+function STFichaDet(e){
+  const f=fichaOf(e.id);
+  const head=`<div class="stfh"><div class="eqph stfph">${eqPhoto(e,false)}</div><div style="flex:1;min-width:220px"><div class="k" style="color:var(--brand);font-weight:700">${esc(e.marca)}</div><h2 class="t" style="font-size:24px;margin:2px 0">${esc(e.modelo)}</h2><div class="sub">${esc(e.nombre||'')}${e.area?' · '+esc(e.area):''}</div>
+    <div style="margin-top:8px">${e.frecuencia?`${mpChip(e.frecuencia)} <span class="sub">mantenimiento ${MP_NOMBRE[e.frecuencia]||''}</span>`:''}</div>
+    <div class="acts" style="margin-top:12px"><button class="btn btn-primary btn-sm" data-a="ficha-form" data-id="${e.id}">${ic('edit')} ${f?'Editar ficha':'Crear ficha'}</button></div></div></div>`;
+  if(!f) return `<div class="card" style="overflow:hidden">${head}<div class="note" style="margin:16px">${ic('info')}<span>Este equipo todavía no tiene ficha técnica. Con <b>Crear ficha</b> registras su alimentación, peso, requisitos de instalación, LIS y consumibles; así las instalaciones arman su lista solas.</span></div></div>`;
+  const n=+f.estibadores||0, a=f.agua||{}, reqs=f.requisitos||[], lis=f.lis||[], cons=f.consumibles||[];
+  const spec=(l,v)=>`<div><dt>${l}</dt><dd>${v||'—'}</dd></div>`;
+  return `<div class="card" style="overflow:hidden">${head}
+    <dl class="stspecs">${spec('Alimentación',esc(f.voltaje||''))}${spec('Peso del equipo',f.peso?esc(f.peso)+' kg':'')}${spec('Peso con caja',f.pesoCaja?esc(f.pesoCaja)+' kg':'')}${spec('Dimensiones',esc(f.dimensiones||''))}${spec('Dimensiones con caja',esc(f.dimensionesCaja||''))}${spec('Instalación',horasTxt(f.horasInstalacion))}${spec('Capacitación',horasTxt(f.horasCapacitacion))}</dl>
+    <div class="stlogi"><div class="stbox"><b class="stbig">${n}</b><span>${n===1?'estibador':'estibadores'}<small>para descarga y traslado</small></span></div>
+      <div class="stbox ${f.montacarga?'':'off'}"><span>${f.montacarga?'<b>Necesita montacarga</b>':'<b>No necesita montacarga</b>'}${f.montacarga&&f.montacargaDetalle?`<small>${esc(f.montacargaDetalle)}</small>`:''}</span></div>
+      <div class="stbox ${a.requiere?'':'off'}"><span>${a.requiere?`<b>Sistema de agua${a.capacidad?' · '+esc(a.capacidad)+' L/h':''}</b><small>${esc(a.tipo||'Agua desionizada')}${a.consumo?' · consumo aprox. '+esc(a.consumo)+' L/día':''}${a.detalle?' · '+esc(a.detalle):''}</small>`:'<b>No necesita equipo de agua</b>'}</span></div></div>
+    <div class="stcols"><section><h3>Lo que necesita para instalarse</h3>${reqs.length?reqs.map(r=>`<div class="stli"><span>${esc(reqLabel(r.tipo))}${r.detalle?`<small>${esc(r.detalle)}</small>`:''}</span><b>×${+r.cantidad||1}</b></div>`).join(''):'<div class="sub">Sin requisitos registrados.</div>'}</section>
+      <section><label class="stsw" style="padding:0;border:0;background:none"><input type="checkbox" data-ch="st-lis" ${S.stLis?'checked':''}> <span><b>El cliente pide LIS</b><small>Mira lo adicional para conectar el equipo a su sistema.</small></span></label>
+        ${S.stLis?`<div class="stlisbox"><div class="sub" style="font-size:13px">Protocolo: <b>${esc(f.lisProtocolo||'—')}</b> · Conexión: <b>${esc(f.lisPuerto||'—')}</b></div>${lis.length?lis.map(r=>`<div class="stli"><span>${esc(r.item)}${r.detalle?`<small>${esc(r.detalle)}</small>`:''}</span></div>`).join(''):'<div class="sub">Sin requisitos de LIS. Edita la ficha para agregarlos.</div>'}</div>`:''}</section></div>
+    <div class="stcols" style="border-top:1px solid var(--line)"><section><h3>Consumibles para la instalación</h3>${cons.length?cons.map(c=>`<div class="stli"><span>${esc(c.nombre)}<small>${esc(c.tipo||'')}</small></span><b>${esc(c.cantidad||'')} ${esc(c.unidad||'')}</b></div>`).join(''):'<div class="sub">Sin consumibles registrados.</div>'}</section>
+      <section>${f.notas?`<h3>Notas</h3><div style="white-space:pre-wrap;font-size:14px">${esc(f.notas)}</div>`:''}</section></div></div>`;
+}
+const reqRow=(r={})=>`<div class="strow rq"><select class="inp" name="rq_tipo">${REQ_TIPOS.map(t=>`<option value="${t[0]}" ${t[0]===(r.tipo||'ups')?'selected':''}>${t[1]}</option>`).join('')}</select><input class="inp" name="rq_det" placeholder="Detalle (opcional)" value="${esc(r.detalle||'')}"><input class="inp" type="number" min="1" name="rq_cant" value="${r.cantidad||1}" style="max-width:70px"><button type="button" class="iconbtn" data-a="st-row-rm">${ic('x')}</button></div>`;
+const lisRow=(r={})=>`<div class="strow ls"><input class="inp" name="ls_item" placeholder="Qué se necesita" value="${esc(r.item||'')}"><input class="inp" name="ls_det" placeholder="Detalle" value="${esc(r.detalle||'')}"><button type="button" class="iconbtn" data-a="st-row-rm">${ic('x')}</button></div>`;
+const consRow=(c={})=>`<div class="strow cs"><select class="inp" name="cs_tipo">${opt(CONS_TIPOS,c.tipo||'Reactivo')}</select><input class="inp" name="cs_nom" placeholder="Nombre" value="${esc(c.nombre||'')}"><input class="inp" name="cs_cant" placeholder="Cant." value="${esc(c.cantidad||'')}" style="max-width:80px"><input class="inp" name="cs_uni" placeholder="Unidad" value="${esc(c.unidad||'')}" style="max-width:90px"><button type="button" class="iconbtn" data-a="st-row-rm">${ic('x')}</button></div>`;
+function FichaForm(){
+  const e=eqById(S.modal.id), f=fichaOf(S.modal.id)||{requisitos:[],lis:[],consumibles:[],agua:{},estibadores:2,horasInstalacion:8,horasCapacitacion:4};
+  const a=f.agua||{}, inp=(l,n,v,ph='')=>`<div class="fg"><label class="f">${l}</label><input class="inp" name="${n}" value="${esc(v??'')}" placeholder="${ph}"></div>`;
+  return W(`Ficha técnica · ${esc(eqFull(e.id))}`,`<form data-form="ficha" id="ffi">
+    <div class="stsub" style="margin-top:0">Datos del equipo</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">${inp('Alimentación','voltaje',f.voltaje,'220 V AC, 60 Hz')}${inp('Peso del equipo (kg)','peso',f.peso)}${inp('Peso con caja (kg)','pesoCaja',f.pesoCaja)}${inp('Dimensiones','dimensiones',f.dimensiones,'ancho x fondo x alto')}${inp('Dimensiones con caja','dimensionesCaja',f.dimensionesCaja)}${inp('Horas de instalación','horasInstalacion',f.horasInstalacion)}${inp('Horas de capacitación','horasCapacitacion',f.horasCapacitacion)}${inp('Estibadores necesarios','estibadores',f.estibadores)}</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><label class="stsw"><input type="checkbox" name="montacarga" ${f.montacarga?'checked':''}> <span><b>Necesita montacarga</b></span></label>${inp('Detalle del montacarga','montacargaDetalle',f.montacargaDetalle)}</div>
+    <div class="stsub">Sistema de agua</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><label class="stsw"><input type="checkbox" name="ag_req" ${a.requiere?'checked':''}> <span><b>Necesita equipo de agua</b></span></label><div class="fg"><label class="f">Tipo de agua</label><select class="inp" name="ag_tipo">${opt(AGUA_TIPOS,a.tipo||AGUA_TIPOS[0])}</select></div>${inp('Capacidad (L/h)','ag_cap',a.capacidad)}${inp('Consumo aprox. (L/día)','ag_con',a.consumo)}</div>
+    <div class="stsub">Lo que necesita para instalarse</div><div id="rqrows">${(f.requisitos||[]).map(reqRow).join('')}</div><button type="button" class="btn btn-ghost btn-sm" data-a="st-row-add" data-t="rq">${ic('plus')} Agregar requisito</button>
+    <div class="stsub">Si el cliente pide LIS</div><div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">${inp('Protocolo','lisProtocolo',f.lisProtocolo,'ASTM / HL7')}${inp('Conexión','lisPuerto',f.lisPuerto,'RS-232 / RJ45')}</div><div id="lsrows" style="margin-top:8px">${(f.lis||[]).map(lisRow).join('')}</div>
+    <div class="acts"><button type="button" class="btn btn-ghost btn-sm" data-a="st-row-add" data-t="ls">${ic('plus')} Agregar requisito de LIS</button><button type="button" class="btn btn-ghost btn-sm" data-a="st-lis-std">${ic('copy')} Cargar lista estándar</button></div>
+    <div class="stsub">Consumibles para la instalación</div><div id="csrows">${(f.consumibles||[]).map(consRow).join('')}</div><button type="button" class="btn btn-ghost btn-sm" data-a="st-row-add" data-t="cs">${ic('plus')} Agregar consumible</button>
+    <div class="fg" style="margin-top:12px"><label class="f">Notas</label><textarea class="inp" name="notas" rows="3">${esc(f.notas||'')}</textarea></div></form>`,
+    `<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" type="submit" form="ffi">${ic('check')} Guardar ficha</button>`,true);
+}
+
+/* ---------- KITS DE REPUESTOS ---------- */
+const kitCount=(id,c)=>{ const k=kitOf(id); return k&&k.tipos&&k.tipos[c]?k.tipos[c].length:0; };
+function STKits(){
+  const list=[...DB.equipos].sort((a,b)=>(kitCount(b.id,'MP1')+kitCount(b.id,'MP3')+kitCount(b.id,'MP6')+kitCount(b.id,'MPA')>0)-(kitCount(a.id,'MP1')+kitCount(a.id,'MP3')+kitCount(a.id,'MP6')+kitCount(a.id,'MPA')>0)||eqFull(a.id).localeCompare(eqFull(b.id)));
+  if(!S.stKit||!DB.equipos.some(e=>e.id===S.stKit)) S.stKit=(list[0]||{}).id;
+  const items=list.map(e=>{ const ch=KIT_MPS.filter(c=>kitCount(e.id,c)).map(c=>mpChip(c)).join(' '); return `<button class="stitem ${e.id===S.stKit?'on':''}" data-a="st-kit" data-id="${e.id}"><span class="stth"><div class="eqph" style="aspect-ratio:auto;width:100%;height:100%">${eqPhoto(e,false)}</div></span><span><b>${esc(eqFull(e.id))}</b><small>${ch||'<i>Sin repuestos aún</i>'}</small></span></button>`; }).join('');
+  const e=S.stKit&&eqById(S.stKit), k=kitOf(S.stKit)||{}, t=k.tipos||{};
+  if(!KIT_MPS.includes(S.stKitT)) S.stKitT=KIT_MPS.find(c=>(t[c]||[]).length)||(KIT_MPS.includes(e&&e.frecuencia)?e.frecuencia:'MP6');
+  const cur=S.stKitT, rows=t[cur]||[];
+  return `<div class="stactions"><div style="flex:1"><h2 class="t" style="font-size:18px;margin:0">Kits de repuestos</h2><div class="sub" style="font-size:13.5px">Los repuestos que se llevan en cada mantenimiento preventivo, según el equipo y el tipo de MP.</div></div></div>
+  <div class="stlayout"><div class="card stlist">${items}</div>
+    ${e?`<div class="card" style="overflow:hidden"><div class="stfh"><div class="eqph stfph" style="max-width:110px">${eqPhoto(e,false)}</div><div style="flex:1;min-width:180px"><div class="k" style="color:var(--brand);font-weight:700">${esc(e.marca)}</div><h2 class="t" style="font-size:22px;margin:2px 0">${esc(e.modelo)}</h2><div class="sub">${esc(e.nombre||'')}${e.frecuencia?` · plan habitual ${mpChip(e.frecuencia)}`:''}</div></div><button class="btn btn-primary btn-sm" data-a="kit-form" data-id="${e.id}">${ic('edit')} Editar ${cur}</button></div>
+      <div class="stkt">${KIT_MPS.map(c=>`<button class="${c===cur?'on':''}" data-a="st-kit-t" data-v="${c}">${mpChip(c)} ${MP_NOMBRE[c]} <span class="stn">${(t[c]||[]).length}</span></button>`).join('')}</div>
+      ${rows.length?`<div class="tbl-wrap"><table class="tb"><thead><tr><th>N°</th><th>Código</th><th>Repuesto</th><th style="text-align:center">Cant.</th><th>Unidad</th><th>Notas</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(x.codigo||'—')}</b></td><td>${esc(x.nombre)}</td><td style="text-align:center"><b>${esc(x.cantidad??'')}</b></td><td>${esc(x.unidad||'')}</td><td class="sub">${esc(x.notas||'')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="card empty" style="margin:16px;box-shadow:none">Todavía no hay repuestos para el ${cur} (${MP_NOMBRE[cur]}).<br><button class="btn btn-primary btn-sm" style="margin-top:10px" data-a="kit-form" data-id="${e.id}">${ic('plus')} Agregar repuestos</button></div>`}
+      ${k.notas?`<div class="note" style="margin:16px">${ic('info')}<span>${esc(k.notas)}</span></div>`:''}</div>`:Empty('Agrega un equipo primero.')}</div>`;
+}
+const kitRow=(x={})=>`<div class="strow kt"><input class="inp" name="k_cod" placeholder="Código / P/N" value="${esc(x.codigo||'')}" style="max-width:130px"><input class="inp" name="k_nom" placeholder="Repuesto (ej. Filtro de aire)" value="${esc(x.nombre||'')}"><input class="inp" name="k_cant" type="number" min="0" step="any" value="${esc(x.cantidad??1)}" style="max-width:76px"><input class="inp" name="k_uni" placeholder="Unidad" value="${esc(x.unidad||'und')}" style="max-width:80px"><input class="inp" name="k_not" placeholder="Notas" value="${esc(x.notas||'')}"><button type="button" class="iconbtn" data-a="st-row-rm">${ic('x')}</button></div>`;
+function KitForm(){
+  const e=eqById(S.modal.id), k=kitOf(S.modal.id)||{}, cur=S.stKitT||'MP6', rows=(k.tipos||{})[cur]||[];
+  return W(`Repuestos ${cur} · ${esc(eqFull(e.id))}`,`<form data-form="kit" id="fkit"><div class="note" style="margin-bottom:12px">${ic('wrench')}<span>${mpChip(cur)} Mantenimiento ${MP_NOMBRE[cur]}. Escribe un repuesto por línea.</span></div>
+    <div id="ktrows">${(rows.length?rows:[{}]).map(kitRow).join('')}</div><button type="button" class="btn btn-ghost btn-sm" data-a="st-row-add" data-t="kt">${ic('plus')} Agregar repuesto</button>
+    <div class="fg" style="margin-top:12px"><label class="f">Notas generales del kit</label><textarea class="inp" name="notas" rows="2">${esc(k.notas||'')}</textarea></div></form>`,
+    `<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" type="submit" form="fkit">${ic('check')} Guardar repuestos</button>`,true);
+}
+const ST_ROWS={pj:['pjrows',pjItemRow],rq:['rqrows',reqRow],ls:['lsrows',lisRow],cs:['csrows',consRow],kt:['ktrows',kitRow]};
+
 function AControlMP(){
   const [hy,hm]=mesHoy(); const sel=S.mpMes||mpKey(hy,hm); const [y,m]=sel.split('-').map(Number);
   const lista=mpMes(y,m), venc=mpVencidos(), hechos=lista.filter(o=>o.hecho).length, esActual=(y===hy&&m===hm), pasado=(y<hy||(y===hy&&m<hm));
@@ -2567,25 +2780,6 @@ function STLock(){
     <p style="color:#c9d2ef;font-size:14px;margin:4px 0 18px">Ingresa la clave de Servicio Técnico para continuar.</p>
     <form data-form="st-pin" class="row" style="justify-content:center;flex-wrap:nowrap;gap:8px"><input class="inp pin" name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="••••••" autofocus><button class="btn btn-teal">${ic('arrow')} Ingresar</button></form>
     ${S.stErr?`<div class="err" style="color:#ffb4bc">${esc(S.stErr)}</div>`:''}</div></div>`;
-}
-function ASTApp(){
-  const mods=[['chart','Panel','Resumen del servicio técnico'],['cpu','Equipos','Fichas técnicas y requisitos de instalación'],['folder','Proyectos','Estado de cada instalación, de la logística al cierre'],['cal','Cronogramas','Cronogramas de mantenimiento MP3 / MP6 / MPA / INST'],['wrench','Kits de mantenimiento','Repuestos y consumibles por equipo']];
-  return `<div class="card" style="overflow:hidden">
-    <div style="padding:24px;background:linear-gradient(120deg,var(--navy),var(--navy-2));color:#fff;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
-      <div style="width:54px;height:54px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center">${ic('shield')}</div>
-      <div style="flex:1;min-width:220px"><div style="font-size:12px;letter-spacing:.12em;font-weight:700;color:#a9c2ff">EXCLUSIVO PARA INGENIEROS Y TÉCNICOS</div><h2 class="t" style="font-size:22px;color:#fff">Servicio Técnico · Galénica</h2>
-        <div style="color:#c9d2ef;font-size:14px">Tu aplicación de servicio técnico, tal como está y con sus mismos datos.</div></div>
-      <a class="btn btn-teal btn-lg" href="${ST_URL}" target="_blank" rel="noopener">${ic('arrow')} Abrir Servicio Técnico</a>
-    </div>
-    <div class="pad"><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
-      ${mods.map(([i,t,d])=>`<a href="${ST_URL}" target="_blank" rel="noopener" class="card" style="padding:14px;text-decoration:none;color:inherit;box-shadow:none;display:flex;flex-direction:column;gap:6px"><div class="ic ic-blue" style="width:38px;height:38px;border-radius:10px;display:grid;place-items:center">${ic(i)}</div><b>${t}</b><span class="sub" style="font-size:13px">${d}</span></a>`).join('')}
-    </div></div></div>
-  <div class="card" style="margin-top:16px;overflow:hidden">
-    <div class="row" style="padding:14px 18px;border-bottom:1px solid var(--line);justify-content:space-between"><div><b>Vista integrada</b><div class="sub" style="font-size:13px">Carga la aplicación dentro de este panel.</div></div>
-      <button class="btn ${S.stEmbed?'btn-ghost':'btn-primary'} btn-sm" data-a="st-embed">${ic(S.stEmbed?'x':'eye')} ${S.stEmbed?'Ocultar':'Mostrar aquí'}</button></div>
-    ${S.stEmbed?`<iframe src="${ST_URL}" title="Servicio Técnico" style="width:100%;height:calc(100vh - 160px);min-height:620px;border:0;display:block;background:#fff" allow="clipboard-write; downloads"></iframe>
-      <div class="note" style="margin:12px">${ic('info')}<span>Si la aplicación no aparece arriba (algunos navegadores bloquean páginas de claude.ai dentro de otra página), usa <a href="${ST_URL}" target="_blank" rel="noopener"><b>Abrir Servicio Técnico</b></a>: se abre en una pestaña nueva con todos tus datos.</span></div>`:''}
-  </div>`;
 }
 function ASTClave(){
   return `  <div class="grid g2" style="margin-top:16px">
@@ -2738,7 +2932,7 @@ const eqOpts=(v,all=false)=>opt([...(all?[['*','Todos los equipos']]:[]),...DB.e
 function renderModal(){
   const m=S.modal, root=$('#modal');
   if(!m){ root.innerHTML=''; return; }
-  const h={ot:OTForm,'ot-ok':OTOk,'conf-firma':ConfFirma,login:LoginModal,res:ResViewer,'res-form':ResForm,'cli-form':CliForm,'usr-form':UsrForm,invite:InviteModal,'gs-guide':GsGuide,'eq-form':EqForm,'ser-form':SerForm,'mp-form':MPForm,'ser-crono':SerCrono,'ser-desinst':SerDesinst,'ser-docs':SerDocs,'cert-form':CertForm,'cert-view':CertView,'kb-form':KbForm,'ah-cfg':AhorroCfg,uso:UsoModal,about:AboutModal,emg:EmgModal,confirm:ConfirmModal}[m.type]();
+  const h={ot:OTForm,'ot-ok':OTOk,'conf-firma':ConfFirma,login:LoginModal,res:ResViewer,'res-form':ResForm,'cli-form':CliForm,'usr-form':UsrForm,invite:InviteModal,'gs-guide':GsGuide,'eq-form':EqForm,'ser-form':SerForm,'pj-form':PjForm,'ficha-form':FichaForm,'kit-form':KitForm,'mp-form':MPForm,'ser-crono':SerCrono,'ser-desinst':SerDesinst,'ser-docs':SerDocs,'cert-form':CertForm,'cert-view':CertView,'kb-form':KbForm,'ah-cfg':AhorroCfg,uso:UsoModal,about:AboutModal,emg:EmgModal,confirm:ConfirmModal}[m.type]();
   root.innerHTML=h; tablasMovil(root); if(m.type==='ot'||m.type==='conf-firma') otAfter();
   const f=root.querySelector('[autofocus]'); if(f) setTimeout(()=>f.focus(),60);
 }
@@ -3026,7 +3220,22 @@ function act(a,d,el,ev){
       render(); break; }
     /* Admin */
     case 'st-lock': S.stUnlocked=false; render(); break;
-    case 'st-tab': S.stTab=d.v; render(); break;
+    case 'st-tab': S.stTab=d.v; if(d.v!=='inst') S.stPj=null; render(); break;
+    case 'st-eq': S.stEq=d.id; render(); break;
+    case 'st-ficha': S.stTab='fichas'; S.stEq=d.id; S.modal=null; render(); renderModal(); break;
+    case 'st-kit': S.stKit=d.id; S.stKitT=null; render(); break;
+    case 'st-kit-t': S.stKitT=d.v; render(); break;
+    case 'pj-form': S.modal={type:'pj-form',id:d.id}; renderModal(); break;
+    case 'pj-open': S.stTab='inst'; S.stPj=d.id; render(); window.scrollTo(0,0); break;
+    case 'pj-back': S.stPj=null; render(); break;
+    case 'pj-estado': { const p=pjBy(d.id); if(p){ p.estado=d.v; saveCol('proyectos'); render(); } break; }
+    case 'pj-chk': { const p=pjBy(d.id); if(p){ p.checks=p.checks||{}; if(p.checks[d.k]) delete p.checks[d.k]; else p.checks[d.k]=true; saveCol('proyectos'); const y=window.scrollY; render(); window.scrollTo(0,y); } break; }
+    case 'pj-del': { const p=pjBy(d.id); if(p) confirmDel('Eliminar instalación',`¿Eliminar <b>${esc(p.nombre)}</b>? No se puede deshacer.`,()=>{ DB.proyectos=DB.proyectos.filter(x=>x.id!==d.id); S.stPj=null; saveCol('proyectos'); S.modal=null; render(); toast('Instalación eliminada'); }); break; }
+    case 'ficha-form': S.modal={type:'ficha-form',id:d.id}; renderModal(); break;
+    case 'kit-form': S.modal={type:'kit-form',id:d.id}; renderModal(); break;
+    case 'st-row-add': { const [id,fn]=ST_ROWS[d.t]; const box=document.getElementById(id); if(box){ box.insertAdjacentHTML('beforeend',fn({})); const last=box.lastElementChild.querySelector('input'); if(last) last.focus(); } break; }
+    case 'st-row-rm': { const r=el.closest('.strow'); if(r) r.remove(); break; }
+    case 'st-lis-std': { const box=document.getElementById('lsrows'); if(box){ const have=[...box.querySelectorAll('[name=ls_item]')].map(i=>i.value.trim()).filter(Boolean); LIS_STD.filter(x=>!have.includes(x[0])).forEach(x=>box.insertAdjacentHTML('beforeend',lisRow({item:x[0],detalle:x[1]}))); } break; }
     case 'mp-form': S.modal={type:'mp-form',id:d.id,k:d.k}; renderModal(); break;
     case 'mp-undo': { const x=serBy(d.id); confirmDel('Deshacer MP culminado',`¿Quitar la marca de culminado del MP de <b>${esc(x.serie)}</b>?`,()=>{ delete x.mpHechos[d.k]; saveCol('series'); if(S.cloud) api('mp_deshacer',{serie:x.serie,mes:d.k}).catch(()=>{}); }); break; }
     case 'mp-aviso': { if(!S.cloud){ toast('Conecta el conector para enviar avisos'); break; } busy(true); api('mp_aviso',{}).then(j=>{ busy(false); toast(j.ok?`Agenda enviada a ingeniería (${j.total} MP${j.vencidos?' · '+j.vencidos+' urgentes':''})`:(j.error||'No se pudo enviar')); }).catch(e=>{ busy(false); toast(e.message); }); break; }
@@ -3040,7 +3249,6 @@ function act(a,d,el,ev){
     case 'ser-reinst': { const x=serBy(d.id); delete x.desinstalado; delete x.desinstNota; saveCol('series'); if(S.modal) renderModal(); render(); toast('Equipo reinstalado: vuelve el cronograma'); break; }
     case 'cr-reset': { const x=serBy(S.modal.id); x.overrides={}; saveCol('series'); renderModal(); toast('Cronograma recalculado'); break; }
     case 'doc-del-s': { const x=serBy(S.modal.id); x.docs=(x.docs||[]).filter(z=>z.id!==d.id); saveCol('series'); renderModal(); toast('Documento eliminado'); break; }
-    case 'st-embed': S.stEmbed=!S.stEmbed; render(); break;
     case 'kbtab': S.kbTab=d.v; render(); break;
     case 'kb-form': S.modal={type:'kb-form',id:d.id}; renderModal(); break;
     case 'kb-ok': { const k=DB.kb.find(x=>x.id===d.id); k.aprobada=d.v==='1'; k.aprobadaPor=k.aprobada?(S.user.nombre+' · '+fmtD(today())):''; saveCol('kb'); render(); toast(k.aprobada?'Aprobada: la IA ya la usa':'Desactivada: la IA ya no la usa'); break; }
@@ -3141,6 +3349,29 @@ function submit(form,name){
     if(S.modal.id) Object.assign(serBy(S.modal.id),data); else DB.series.push({...data,overrides:{},docs:[]});
     saveCol('series'); S.modal={type:'ser-crono',id:serie}; render(); toast('Equipo instalado guardado — cronograma generado');
   }
+  else if(name==='pj'){
+    if(!v.nombre.trim()) return toast('Escribe el nombre de la instalación');
+    const eqs=[...form.querySelectorAll('#pjrows .strow')].map(r=>({equipoId:r.querySelector('[name=it_eq]').value,serie:r.querySelector('[name=it_serie]').value.trim()}));
+    const data={nombre:v.nombre.trim(),institucion:(v.institucion||'').trim(),responsable:(v.responsable||'').trim(),fecha:v.fecha||'',estado:v.estado,lis:!!v.lis,notas:(v.notas||'').trim(),items:eqs};
+    DB.proyectos=DB.proyectos||[]; let p=S.modal.id&&pjBy(S.modal.id); if(p) Object.assign(p,data); else { p={id:uid('pj'),checks:{},creado:today(),...data}; DB.proyectos.push(p); }
+    saveCol('proyectos'); S.modal=null; S.stTab='inst'; S.stPj=p.id; render(); toast('Instalación guardada');
+  }
+  else if(name==='ficha'){
+    const id=S.modal.id, rows=(sel,f)=>[...form.querySelectorAll(sel)].map(f).filter(Boolean), q=n=>r=>r.querySelector('[name='+n+']').value.trim();
+    const f={id,voltaje:(v.voltaje||'').trim(),peso:(v.peso||'').trim(),pesoCaja:(v.pesoCaja||'').trim(),dimensiones:(v.dimensiones||'').trim(),dimensionesCaja:(v.dimensionesCaja||'').trim(),horasInstalacion:+v.horasInstalacion||0,horasCapacitacion:+v.horasCapacitacion||0,estibadores:+v.estibadores||0,montacarga:!!v.montacarga,montacargaDetalle:(v.montacargaDetalle||'').trim(),
+      agua:{requiere:!!v.ag_req,tipo:v.ag_tipo,capacidad:(v.ag_cap||'').trim(),consumo:(v.ag_con||'').trim(),detalle:''},lisProtocolo:(v.lisProtocolo||'').trim(),lisPuerto:(v.lisPuerto||'').trim(),notas:(v.notas||'').trim(),
+      requisitos:rows('#rqrows .strow',r=>({tipo:q('rq_tipo')(r),detalle:q('rq_det')(r),cantidad:+q('rq_cant')(r)||1})),
+      lis:rows('#lsrows .strow',r=>q('ls_item')(r)?{item:q('ls_item')(r),detalle:q('ls_det')(r)}:null),
+      consumibles:rows('#csrows .strow',r=>q('cs_nom')(r)?{tipo:q('cs_tipo')(r),nombre:q('cs_nom')(r),cantidad:q('cs_cant')(r),unidad:q('cs_uni')(r)}:null)};
+    DB.fichas=DB.fichas||[]; const i=DB.fichas.findIndex(x=>x.id===id); if(i>=0) DB.fichas[i]=f; else DB.fichas.push(f);
+    saveCol('fichas'); S.modal=null; render(); toast('Ficha guardada');
+  }
+  else if(name==='kit'){
+    const id=S.modal.id, cur=S.stKitT||'MP6', q=n=>r=>r.querySelector('[name='+n+']').value.trim();
+    const list=[...form.querySelectorAll('#ktrows .strow')].map(r=>({codigo:q('k_cod')(r),nombre:q('k_nom')(r),cantidad:q('k_cant')(r)===''?'':+q('k_cant')(r),unidad:q('k_uni')(r),notas:q('k_not')(r)})).filter(x=>x.nombre||x.codigo);
+    DB.kits=DB.kits||[]; let k=kitOf(id); if(!k){ k={id,equipoId:id,tipos:{}}; DB.kits.push(k); } k.tipos=k.tipos||{}; if(list.length) k.tipos[cur]=list; else delete k.tipos[cur]; k.notas=(v.notas||'').trim();
+    saveCol('kits'); S.modal=null; render(); toast('Repuestos guardados');
+  }
   else if(name==='ser-desinst'){ const x=serBy(S.modal.id); if(!v.mes) return toast('Indica el mes'); x.desinstalado=v.mes; x.desinstNota=(v.nota||'').trim(); saveCol('series'); S.modal=null; render(); toast('Equipo marcado como desinstalado desde '+desinstTxt(x).replace('Desinstalado · ','')); }
   else if(name==='mp'){
     const x=serBy(S.modal.id), k=S.modal.k, fl=file('file');
@@ -3238,12 +3469,14 @@ document.addEventListener('click',e=>{ document.querySelectorAll('.dd.open').for
 document.addEventListener('submit',e=>{ const f=e.target.closest('[data-form]'); if(!f) return; e.preventDefault(); submit(f,f.dataset.form); });
 let durT; document.addEventListener('input',e=>{ const k=e.target.dataset.in;
   if(k==='inv-q'){ S.invQ=e.target.value; const l=$('#invlist'); if(l){ const pos=e.target.selectionStart; render(); const n=document.querySelector('[data-in=inv-q]'); if(n){ n.focus(); n.setSelectionRange(pos,pos);} } }
+  if(k==='st-fq'){ S.stFq=e.target.value; const pos=e.target.selectionStart; render(); const n=document.querySelector('[data-in=st-fq]'); if(n){ n.focus(); n.setSelectionRange(pos,pos);} }
   if(k==='res-url'){ clearTimeout(durT); durT=setTimeout(detectDuration,600); }
   if(k==='vq'){ S.vf.q=e.target.value; $('#vgrid').innerHTML=vGrid(); }
   if(k==='dq'){ S.df.q=e.target.value; $('#dgrid').innerHTML=dGrid(); } });
 document.addEventListener('change',e=>{ const t=e.target, c=t.dataset.ch; if(!c) return;
   if(c==='res-tipo'){ const isV=t.value==='video'; document.querySelectorAll('#fres .only-video').forEach(x=>x.style.display=isV?'':'none'); document.querySelectorAll('#fres .only-doc').forEach(x=>x.style.display=isV?'none':''); }
   if(c==='res-file'){ detectDuration(); detectPages(); }
+  if(c==='st-lis'){ S.stLis=t.checked; render(); }
   if(c==='pais-v'){ S.paisVista=t.value==='CL'?'CL':'PE'; sessSave(); S.known=null; S.admEq=''; S.engs=null; ['tickets','ots','series','clientes','usuarios','equipos','recursos','kb','certificados','checklists','docsIA'].forEach(k=>DB[k]=[]); syncLoad(true); }
   if(c==='ot-tipo'||c==='ot-ser'||c==='rem-modo'){ otSnap(); renderModal(); }
   if(c==='ot-mpf'){ otSnap(); S.otd.mpf=t.value; S.otd.mpManual=true; renderModal(); }
@@ -3847,7 +4080,7 @@ function doPost(e) {
         if (b.conDatos) {   // una sola llamada: ingreso + datos (ahorra una espera)
           var vdl = file_() ? vista_(d, paL) : null;
           if (vdl && esTec_(st)) { vdl.tickets = (vdl.tickets || []).filter(function (x) { return esMio_(x, st); }); vdl.ots = (vdl.ots || []).filter(function (x) { return esMio_(x, st); }); }
-          res.data = vdl; res.version = 17; res.paisVista = paL; res.conDatos = true;
+          res.data = vdl; res.version = 18; res.paisVista = paL; res.conDatos = true;
         }
         return out_(res);
       }
@@ -3856,11 +4089,11 @@ function doPost(e) {
         // Sin ingresar no se entrega nada: el contenido se recibe al iniciar sesión (según la institución del usuario)
         return out_({ ok: true, data: {} });
       case 'ping':
-        return out_({ ok: true, version: 17, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
+        return out_({ ok: true, version: 18, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
       case 'load':
         var vd = file_() ? vista_(d, PA) : null, stL = staffSes_(b);
         if (vd && esTec_(stL)) { vd.tickets = (vd.tickets || []).filter(function (x) { return esMio_(x, stL); }); vd.ots = (vd.ots || []).filter(function (x) { return esMio_(x, stL); }); }
-        return out_({ ok: true, version: 17, pais: PA, data: vd });
+        return out_({ ok: true, version: 18, pais: PA, data: vd });
       case 'save_clientes':
         d.clientes = mezcla_(d, 'clientes', b.clientes, PA); if (b.usuarios) d.usuarios = mezcla_(d, 'usuarios', b.usuarios, PA); save_(d); return out_({ ok: true });
       case 'login': {
@@ -4030,7 +4263,7 @@ function doPost(e) {
       }
       case 'save': {
         // Guarda una colección completa (contenido del portal)
-        var permitidas = ['clientes', 'usuarios', 'recursos', 'equipos', 'certificados', 'kb', 'config', 'series', 'checklists'];
+        var permitidas = ['clientes', 'usuarios', 'recursos', 'equipos', 'certificados', 'kb', 'config', 'series', 'checklists', 'fichas', 'kits', 'proyectos'];
         if (permitidas.indexOf(b.coleccion) < 0) return out_({ ok: false, error: 'Colección no permitida' });
         d[b.coleccion] = Array.isArray(b.items) ? mezcla_(d, b.coleccion, b.items, PA) : b.items; save_(d); return out_({ ok: true });
       }
