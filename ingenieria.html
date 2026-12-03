@@ -1299,7 +1299,7 @@ async function api(action,data={}){
   const j=await r.json(); if(j.auth){ S.cloud=false; toast('Tu sesión venció: vuelve a ingresar al panel'); } if(!j.ok && j.error) throw new Error(j.error); return j;
 }
 /* ---------- Modo sin internet: datos en el equipo + cola de envíos ---------- */
-const IDB={ db:null, open(){ return this.db||(this.db=new Promise((ok,ko)=>{ const q=indexedDB.open('gal_off',1); q.onupgradeneeded=()=>{ q.result.createObjectStore('kv'); q.result.createObjectStore('cola',{keyPath:'qid'}); }; q.onsuccess=()=>ok(q.result); q.onerror=()=>ko(q.error); })); },
+const IDB={ db:null, open(){ return this.db||(this.db=new Promise((ok,ko)=>{ const q=indexedDB.open('gal_off_ing',1); q.onupgradeneeded=()=>{ q.result.createObjectStore('kv'); q.result.createObjectStore('cola',{keyPath:'qid'}); }; q.onsuccess=()=>ok(q.result); q.onerror=()=>ko(q.error); })); },
   async tx(st,mode,fn){ const db=await this.open(); return new Promise((ok,ko)=>{ const t=db.transaction(st,mode), r=fn(t.objectStore(st)); t.oncomplete=()=>ok(r&&r.result); t.onerror=t.onabort=()=>ko(t.error); }); },
   get(k){ return this.tx('kv','readonly',s=>s.get(k)).catch(()=>null); }, set(k,v){ return this.tx('kv','readwrite',s=>s.put(v,k)).catch(()=>{}); },
   cola(){ return this.tx('cola','readonly',s=>s.getAll()).then(a=>(a||[]).sort((x,y)=>x.qid-y.qid)).catch(()=>[]); },
@@ -3356,7 +3356,7 @@ async function engRefresh(){
   const ts=document.getElementById('refts'); if(ts&&S.lastSync) ts.textContent='Actualizado '+S.lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
 }
 /* ---------- Sesión persistente y avisos de casos nuevos (personal) ---------- */
-const SESS_K='gal_staff_sess';
+const SESS_K='gal_staff_sess_ing';
 function sessSave(){ try{ if(S.user&&S.token&&S.user.rol) localStorage.setItem(SESS_K,JSON.stringify({user:S.user,token:S.token,pv:S.paisVista||'PE',t:Date.now()})); }catch(e){} }
 function sessClear(){ try{ localStorage.removeItem(SESS_K); }catch(e){} clearInterval(_watch); _watch=null; S.known=null; S.asg=null; document.title=_title0; }
 const _title0=document.title; let _watch=null, _flash=null;
