@@ -1287,7 +1287,7 @@ function genCode(nombre){
   do{ c=`GAL-${tag}-${Math.floor(1000+Math.random()*9000)}`; }while(DB.usuarios.some(x=>x.codigo===c));
   return c;
 }
-const fmtDT = iso => { const d=new Date(iso); return isNaN(d)?iso:d.toLocaleString('es-PE',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); };
+const fmtDT = iso => { if(!iso) return '—'; const d=new Date(iso); return isNaN(d)?iso:d.toLocaleString('es-PE',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}); };
 const nowIso = () => { const n=limaNow(); return `${n.date}T${String(n.h).padStart(2,'0')}:${String(n.m).padStart(2,'0')}`; };
 const cliById = id => DB.clientes.find(c=>c.id===id) || {nombre:'—',activo:false};
 const sameName = (a,b) => norm(a).replace(/\s+/g,' ').trim()===norm(b).replace(/\s+/g,' ').trim();
@@ -2035,7 +2035,7 @@ const Bars=rows=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="
 function AResumen(){
   const open=DB.tickets.filter(t=>t.estado!=='Cerrado'), pr=Math.round(S.stats.resueltas/Math.max(1,S.stats.consultas)*100);
   const lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10), ok=DB.accesos.filter(a=>a.ok);
-  const sem=ok.filter(a=>a.fecha.slice(0,10)>=lim).length, sinAviso=DB.tickets.filter(t=>t.estado!=='Cerrado'&&!(t.alerta&&Object.values(t.alerta).some(Boolean))).length;
+  const sem=ok.filter(a=>String(a.fecha||'').slice(0,10)>=lim).length, sinAviso=DB.tickets.filter(t=>t.estado!=='Cerrado'&&!(t.alerta&&Object.values(t.alerta).some(Boolean))).length;
   return `${Impacto()}<h2 class="t" style="font-size:17px;margin:4px 0 12px">Operación del portal</h2><div class="grid g4">
     ${Kpi('user','ic-blue',DB.clientes.filter(c=>c.activo).length,'Clientes con acceso activo')}
     ${Kpi('eye','ic-teal',sem,'Ingresos al portal (7 días)')}
@@ -2046,7 +2046,7 @@ function AResumen(){
     <div class="list" style="margin-top:6px">${due.map(({x,n})=>`<div class="it">${mpChip(n.c)}<div style="flex:1;min-width:0"><b style="font-size:14px">${esc(cliOfSerie(x).nombre)}</b><div class="sub" style="font-size:12.5px">${esc(eqName(x.equipoId))} · Serie ${esc(x.serie)}</div></div><span class="chip ${n.dif===0?'amber':'blue'}">${MESES[n.m-1]} ${n.y}</span></div>`).join('')}</div></div>`:'';})()}
   <div class="grid g2" style="margin-top:16px">
     <div class="card pad"><div class="row" style="justify-content:space-between"><h2 class="t">Últimos ingresos</h2><button class="linkbtn" data-a="cli-acc">Ver todos</button></div>
-      <div class="list" style="margin-top:6px">${DB.accesos.slice().sort((a,b)=>b.fecha.localeCompare(a.fecha)).slice(0,6).map(a=>`<div class="it"><div class="avatar" style="width:30px;height:30px;font-size:11px;${a.ok?'':'background:#d14545'}">${esc(initials(a.nombre))}</div><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(a.nombre)}</b><div class="sub" style="font-size:12.5px">${esc(a.institucion)}</div></div>${a.ok?'':`<span class="chip red">${esc(a.motivo||'Rechazado')}</span>`}<span class="sub" style="font-size:12.5px">${fmtDT(a.fecha)}</span></div>`).join('')}</div></div>
+      <div class="list" style="margin-top:6px">${DB.accesos.slice().sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).slice(0,6).map(a=>`<div class="it"><div class="avatar" style="width:30px;height:30px;font-size:11px;${a.ok?'':'background:#d14545'}">${esc(initials(a.nombre))}</div><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(a.nombre)}</b><div class="sub" style="font-size:12.5px">${esc(a.institucion)}</div></div>${a.ok?'':`<span class="chip red">${esc(a.motivo||'Rechazado')}</span>`}<span class="sub" style="font-size:12.5px">${fmtDT(a.fecha)}</span></div>`).join('')}</div></div>
     <div class="card pad"><div class="row" style="justify-content:space-between"><h2 class="t">Tickets abiertos</h2><button class="linkbtn" data-a="atab" data-tab="tickets">Gestionar</button></div>
       <div class="list" style="margin-top:6px">${open.map(t=>`<div class="it"><span class="chip ${PRIO[t.prioridad]}">${t.prioridad}</span><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(t.cliente)}</b><div class="sub" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.sintoma)}</div></div>${AvisoChip(t)}</div>`).join('')||'<p class="sub">Sin tickets abiertos 🎉</p>'}</div></div>
     <div class="card pad"><h2 class="t">Contenido del portal</h2><p class="sub" style="font-size:13px;margin-bottom:16px">Lo que ven los clientes</p>
@@ -2600,8 +2600,8 @@ function ASTClave(){
 }
 function AClientes(){
   const t=S.cliTab, ok=DB.accesos.filter(a=>a.ok), lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10);
-  const lastOf=pred=>{const l=ok.filter(pred).sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];return l?fmtDT(l.fecha):'—';};
-  const head=`<div class="grid g4">${Kpi('home','ic-blue',DB.clientes.filter(c=>c.activo).length,'Instituciones activas')}${Kpi('user','ic-teal',DB.usuarios.filter(u=>u.activo).length,'Usuarios con código')}${Kpi('chart','ic-violet',ok.filter(a=>a.fecha.slice(0,10)>=lim).length,'Ingresos últimos 7 días')}${Kpi('alert','ic-red',DB.accesos.filter(a=>!a.ok).length,'Intentos rechazados')}</div>
+  const lastOf=pred=>{const l=ok.filter(pred).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')))[0];return l?fmtDT(l.fecha):'—';};
+  const head=`<div class="grid g4">${Kpi('home','ic-blue',DB.clientes.filter(c=>c.activo).length,'Instituciones activas')}${Kpi('user','ic-teal',DB.usuarios.filter(u=>u.activo).length,'Usuarios con código')}${Kpi('chart','ic-violet',ok.filter(a=>String(a.fecha||'').slice(0,10)>=lim).length,'Ingresos últimos 7 días')}${Kpi('alert','ic-red',DB.accesos.filter(a=>!a.ok).length,'Intentos rechazados')}</div>
     ${!S.cloud?`<div class="note" style="margin-top:16px;background:#fdf6e8;border-color:#f4e1b8;color:#7a5409">${ic('alert')}<span><b>Modo demostración:</b> puedes agregar, editar y quitar, pero los cambios <b>se borran al recargar la página</b> hasta que el conector esté instalado.</span></div>`:`<div class="row" style="margin-top:12px"><span class="chip green">${ic('check')} Guardado en la nube</span><button class="btn btn-ghost btn-sm" data-a="sync">${ic('refresh')} Actualizar</button></div>`}
     <div class="toolbar"><div class="seg big"><button class="${t==='usuarios'?'on':''}" data-a="clitab" data-v="usuarios">${ic('user')} Usuarios y códigos</button><button class="${t==='clientes'?'on':''}" data-a="clitab" data-v="clientes">${ic('home')} Instituciones</button><button class="${t==='accesos'?'on':''}" data-a="clitab" data-v="accesos">${ic('eye')} Ingresos</button></div>
     <div class="spacer"></div>${t==='usuarios'?`<button class="btn btn-primary" data-a="usr-form">${ic('plus')} Nuevo usuario</button>`:t==='clientes'?`<button class="btn btn-primary" data-a="cli-form">${ic('plus')} Nueva institución</button>`:''}</div>`;
@@ -2624,7 +2624,7 @@ function AClientes(){
     <td><button class="chip ${c.activo?'green':'red'}" style="cursor:pointer" data-a="cli-toggle" data-id="${c.id}" title="Suspender o activar a toda la institución">${c.activo?'Activa':'Suspendida'}</button></td>
     <td><div class="acts"><button class="btn btn-ghost btn-sm" data-a="usr-form" data-cli="${c.id}">${ic('plus')} Usuario</button><button class="iconbtn" title="Editar" data-a="cli-form" data-id="${c.id}">${ic('edit')}</button>${isAdmin()?`<button class="iconbtn del" title="Eliminar" data-a="cli-del" data-id="${c.id}">${ic('trash')}</button>`:''}</div></td></tr>`;}).join('')||'<tr><td colspan="6" class="empty">Aún no hay instituciones.</td></tr>'}
   </tbody></table></div>`;
-  const l=DB.accesos.filter(a=>S.accFiltro==='Todas'||norm(a.institucion)===norm(S.accFiltro)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const l=DB.accesos.filter(a=>S.accFiltro==='Todas'||norm(a.institucion)===norm(S.accFiltro)).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
   return head+`<div class="row" style="margin-bottom:12px"><select class="inp auto" data-ch="acc-filtro"><option>Todas</option>${opt(cliNames(),S.accFiltro)}</select><span class="sub">${l.length} registro${l.length===1?'':'s'}</span></div>
   <div class="card tbl-wrap"><table class="tb"><thead><tr><th>Fecha y hora</th><th>Nombre escrito</th><th>Institución</th><th>Código</th><th>Resultado</th></tr></thead><tbody>
   ${l.map(a=>`<tr><td>${fmtDT(a.fecha)}</td><td><b>${esc(a.nombre)}</b></td><td>${esc(a.institucion)}</td><td><span class="code">${esc(a.codigo)}</span></td><td>${a.ok?'<span class="chip green">✓ Ingresó</span>':`<span class="chip red">${esc(a.motivo||'Rechazado')}</span>`}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Sin ingresos registrados.</td></tr>'}
