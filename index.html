@@ -2386,6 +2386,7 @@ function UsoModal(){
 }
 // Demo: actividad de ejemplo (se reemplaza por la real al conectar la nube)
 (function seedUso(){
+  return;   // sin datos de ejemplo: solo se muestra actividad real
   let r=11; const rnd=()=>(r=(r*9301+49297)%233280)/233280, pick=a=>a[Math.floor(rnd()*a.length)];
   const us=DB.usuarios.filter(u=>u.activo).map(u=>({u:u.nombre,s:(DB.clientes.find(c=>c.id===u.clienteId)||{}).nombre||''}));
   if(!us.length) return; const rec=DB.recursos; const out=[];
@@ -3662,7 +3663,7 @@ function OTOk(){ const m=S.modal; return W('Orden de Trabajo generada',`<div sty
   <a class="btn btn-primary" href="${esc(m.url)}" target="_blank" rel="noopener" download="${esc(m.id)}.pdf">${ic('pdf')} Abrir / descargar PDF</a></div>`,`<button class="btn btn-ghost" data-a="close">Cerrar</button>`); }
 
 /* ---------- ADMIN: Órdenes de trabajo + dashboard ---------- */
-function otDemo(){ if(S.cloud||DB.ots.length) return; const eq=DB.equipos.slice(0,6).map(e=>e.id), cl=['Hospital EsSalud III Iquitos','Clínica San Gabriel','Hospital Regional de Ica','Clínica Santa Rosa','Policlínico Los Olivos'], ing=['Jhonatan Muñoz C.','Técnico de Campo'], hoy=new Date();
+function otDemo(){ return; if(S.cloud||DB.ots.length) return; const eq=DB.equipos.slice(0,6).map(e=>e.id), cl=['Hospital EsSalud III Iquitos','Clínica San Gabriel','Hospital Regional de Ica','Clínica Santa Rosa','Policlínico Los Olivos'], ing=['Jhonatan Muñoz C.','Técnico de Campo'], hoy=new Date();
   let seed=7; const r=()=>(seed=(seed*9301+49297)%233280)/233280; const L=[];
   for(let i=0;i<34;i++){ const f=new Date(hoy.getFullYear(),hoy.getMonth()-Math.floor(r()*5),1+Math.floor(r()*27)), tipo=TIPOS_OT[Math.floor(r()*TIPOS_OT.length*.85)], cor=tipo==='Mantenimiento Correctivo', min=cor?40+Math.floor(r()*260):60+Math.floor(r()*150);
     L.push({id:'OT-'+String(i+1).padStart(5,'0'),tid:cor?'TK-'+(301+i):'',fecha:f.toISOString().slice(0,10),cliente:cl[Math.floor(r()*cl.length)],equipoId:eq[Math.floor(r()*eq.length)],serie:'DEMO'+(100+i),tipo,prio:cor?['Alta','Media','Baja'][Math.floor(r()*3)]:'Media',min,fueraMin:cor?Math.floor(min*(.3+r()*.6)):0,resp:cor?30+Math.floor(r()*240):0,causa:cor?CAUSAS[Math.floor(r()*CAUSAS.length)]:'—',estadoFin:r()>.12?'Operativo':(r()>.5?'Operativo con restricciones':'Fuera de servicio'),ing:ing[Math.floor(r()*2)],ingU:'',rep:cor&&r()>.6?[{c:'R-'+Math.floor(r()*900),d:['Lámpara','Sensor de temperatura','Filtro','Manguera de aspiración'][Math.floor(r()*4)],n:'1'}]:[],demo:true}); }
@@ -3840,6 +3841,7 @@ function doPost(e) {
       case 'admin_login': {
         var st = staff_().filter(function (x) { return x.u === String(b.u || '').trim().toLowerCase() && x.p === b.p; })[0];
         if (!st) return out_({ ok: false, error: 'Usuario o contraseña incorrectos' });
+        asegurarRecordatorio_();
         var tok = Utilities.getUuid(); CacheService.getScriptCache().put('ses_' + tok, st.u, 21600);
         var psL = paisStaff_(st), paL = psL === 'ALL' ? (b.pais === 'CL' ? 'CL' : 'PE') : (psL === 'CL' ? 'CL' : 'PE'), res = { ok: true, token: tok, nombre: st.nombre, rol: st.rol, pais: psL };
         if (b.conDatos) {   // una sola llamada: ingreso + datos (ahorra una espera)
@@ -4215,9 +4217,17 @@ function avisarIng_(texto) {
 }
 /* Se ejecuta todos los días a las 7 a. m. (activador). El día 1 envía la agenda del mes y los MP URGENTES. */
 function recordatorioMP() {
-  var hoy = new Date();
-  if (Utilities.formatDate(hoy, 'America/Lima', 'd') !== '1') return;
-  var d = load_() || {}; avisarIng_(agendaMP_(d, hoy).texto);
+  var hoy = new Date(), dia = +Utilities.formatDate(hoy, 'America/Lima', 'd'), mes = Utilities.formatDate(hoy, 'America/Lima', 'yyyy-MM');
+  if (dia > 3 || P.getProperty('MP_AVISO_MES') === mes) return;   // solo del 1 al 3 y una vez por mes (reintenta si el día 1 falló)
+  var d = load_() || {}, r = avisarIng_(agendaMP_(d, hoy).texto);
+  if (r && (r.telegram || r.correo)) P.setProperty('MP_AVISO_MES', mes);
+}
+/* Garantiza que el activador diario exista (se llama al iniciar sesión el personal). */
+function asegurarRecordatorio_() {
+  try {
+    var hay = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'recordatorioMP'; });
+    if (!hay) ScriptApp.newTrigger('recordatorioMP').timeBased().everyDays(1).atHour(7).inTimezone('America/Lima').create();
+  } catch (e) {}
 }
 /* Ejecuta esta función UNA vez desde el editor para activar el aviso mensual automático. */
 function instalarRecordatorios() {
