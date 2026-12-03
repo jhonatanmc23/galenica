@@ -384,7 +384,26 @@ tr.clk{cursor:pointer}tr.clk:hover td{background:var(--surface-2,#f6f8fc)}
 .stsw{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2,#f4f6fb);cursor:pointer}.stsw input{width:18px;height:18px;margin-top:2px;accent-color:var(--brand)}.stsw small{display:block;color:var(--muted);font-weight:400}
 .stkt{display:flex;gap:6px;padding:10px 16px 0;border-bottom:1px solid var(--line);overflow-x:auto}.stkt button{display:flex;gap:6px;align-items:center;padding:9px 12px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;color:var(--muted);font-weight:600;white-space:nowrap}.stkt button.on{border-bottom-color:var(--brand);color:var(--ink)}.stn{font-size:12px;background:var(--surface-2,#f4f6fb);border:1px solid var(--line);border-radius:99px;padding:0 7px}
 .strow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.strow .inp{flex:1;min-width:0}
-@media(min-width:1500px){.sttabs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* --- Servicio técnico: pulido visual --- */
+.sttabs{grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:10px}
+.sttabs>button{padding:12px 14px;border-radius:14px;box-shadow:0 1px 2px rgba(20,24,60,.05);transition:transform .15s,box-shadow .15s,border-color .15s}
+.sttabs>button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(46,35,129,.12);border-color:var(--brand)}
+.sttabs>button.on{box-shadow:0 8px 20px rgba(46,35,129,.28)}.sttabs>button.on .sti{background:rgba(255,255,255,.18);color:#fff}
+.sttabs .stright{margin-top:-2px}.sttabs .stright .iconbtn{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.stbody{animation:stin .22s ease-out}@keyframes stin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.stbody .card{border-radius:16px;box-shadow:0 1px 3px rgba(20,24,60,.06)}
+.stbody .tb thead th{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--surface-2,#f4f6fb);position:sticky;top:0}
+.stbody .tb tbody tr{transition:background .12s}.stbody .tb tbody tr:hover{background:var(--surface-2,#f4f6fb)}
+.stbody .tb td{padding-top:12px;padding-bottom:12px}
+.stbody .btn-primary{background:linear-gradient(135deg,#2E2381,#4F7BE0);border:0;box-shadow:0 4px 12px rgba(46,35,129,.22)}
+.stbody .btn-primary:hover{filter:brightness(1.08)}
+.stch b{font-size:15.5px}.stch{background:linear-gradient(180deg,var(--surface),var(--surface-2,#f4f6fb))}
+.stitem{transition:background .12s}.stitem:hover{background:var(--surface-2,#f4f6fb)}.stitem.on{background:var(--brand-soft,#ecebf8);box-shadow:inset 3px 0 0 var(--brand)}
+.stcard{transition:transform .12s,box-shadow .12s}.stcard:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(20,24,60,.1)}
+.stpj{transition:background .12s}.stpj:hover{background:var(--surface-2,#f4f6fb)}
+.stbody .toolbar{gap:10px;flex-wrap:wrap}.stbody .chip{font-weight:600}
+@media(max-width:700px){.sttabs{display:flex;overflow-x:auto;gap:8px;padding-bottom:6px;scrollbar-width:none}.sttabs>button{flex:none;min-width:150px}.sttabs .stright{position:static;flex:none;margin:0}.stbody .tb{font-size:13px}.stactions .btn{flex:1 1 auto}}
+@media(min-width:1500px){.sttabs{grid-template-columns:repeat(auto-fit,minmax(176px,1fr))}}
 @media(max-width:1100px){.stlayout{grid-template-columns:1fr}.stlist{position:static;max-height:260px}}
 @media(max-width:700px){.sttabs{grid-template-columns:repeat(2,minmax(0,1fr))}.sttabs>button small{display:none}.sttabs>button{padding:9px}.stcols{grid-template-columns:1fr}.stcols section+section{border-left:0;border-top:1px solid var(--line)}.stfph{width:100%}.strow{flex-wrap:wrap}}
 .seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px;overflow-x:auto}
@@ -2610,6 +2629,15 @@ function pjCheck(p){
   return {groups,total,done,pct:total?Math.round(done/total*100):0};
 }
 const pjEstib=p=>(p.items||[]).reduce((n,it)=>Math.max(n,+((fichaOf(it.equipoId)||{}).estibadores||0)),0);
+function pjRegistrar(p){
+  const cli=DB.clientes.find(c=>norm(c.nombre)===norm(p.institucion||'')), nuevos=[], sin=[];
+  (p.items||[]).forEach(it=>{ const sr=(it.serie||'').trim().toUpperCase().replace(/\s+/g,''); if(!sr){ sin.push(eqFull(it.equipoId)); return; } if(serBy(sr)) return;
+    if(!cli){ sin.push(sr); return; }
+    DB.series.push({serie:sr,clienteId:cli.id,institucion:cli.nombre,equipoId:it.equipoId,instalacion:today().slice(0,7),frecuencia:'equipo',ingenieros:p.responsable||'',celIngenieros:'',asesor:'',celAsesor:'',overrides:{},docs:[]}); nuevos.push(sr); });
+  if(nuevos.length){ saveCol('series'); toast(`Instalación cerrada: ${nuevos.length} equipo${nuevos.length>1?'s':''} registrado${nuevos.length>1?'s':''} con su cronograma de MP`); }
+  else if(sin.length) toast('Instalación cerrada. Para registrar el equipo en "Equipos instalados" falta el N° de serie o que la sede exista en Clientes');
+  else toast('Instalación cerrada');
+}
 function STInstal(){
   const p=S.stPj&&pjBy(S.stPj); if(p) return STInstalDet(p);
   const all=DB.proyectos||[];
@@ -2727,7 +2755,7 @@ const ST_ROWS={pj:['pjrows',pjItemRow],rq:['rqrows',reqRow],ls:['lsrows',lisRow]
 
 function AControlMP(){
   const [hy,hm]=mesHoy(); const sel=S.mpMes||mpKey(hy,hm); const [y,m]=sel.split('-').map(Number);
-  const lista=mpMes(y,m), venc=mpVencidos(), hechos=lista.filter(o=>o.hecho).length, esActual=(y===hy&&m===hm), pasado=(y<hy||(y===hy&&m<hm));
+  const lista0=mpMes(y,m), mq=norm(S.mpQ||''), me=S.mpEst||'Todos', lista=lista0.filter(o=>(!mq||norm(eqFull(o.s.equipoId)+' '+o.s.serie+' '+cliOfSerie(o.s).nombre).includes(mq))&&(me==='Todos'||(me==='Culminado')===!!o.hecho)), venc=mpVencidos(), hechos=lista0.filter(o=>o.hecho).length, esActual=(y===hy&&m===hm), pasado=(y<hy||(y===hy&&m<hm));
   const meses=[]; { let yy=hy, mm=hm-6; while(mm<1){mm+=12;yy--;} for(let i=0;i<13;i++){ meses.push(mpKey(yy,mm)); mm++; if(mm>12){mm=1;yy++;} } }
   const fila=(o,urg)=>{ const e=eqById(o.s.equipoId), c=cliOfSerie(o.s), h=o.hecho;
     return `<tr class="${urg?'urg':''}"><td><b>${esc(c.nombre)}</b></td><td>${esc(e.marca)} ${esc(e.modelo)}<div class="sub" style="font-size:12px">Serie ${esc(o.s.serie)}</div></td><td>${mpChip(o.c)}</td>
@@ -2735,12 +2763,14 @@ function AControlMP(){
       <td>${h?`<span class="chip green">${ic('check')} Culminado</span><div class="sub" style="font-size:12px">${fmtD(h.fecha)}${h.por?' · '+esc(h.por):''}</div>`:urg?'<span class="chip red">URGENTE · fuera de mes</span>':pasado?'<span class="chip red">Vencido</span>':'<span class="chip amber">Pendiente</span>'}</td>
       <td><div class="acts">${h?`<button class="btn btn-ghost btn-sm" data-a="mp-undo" data-id="${esc(o.s.serie)}" data-k="${mpKey(o.y,o.m)}">Deshacer</button>`:`<button class="btn btn-primary btn-sm" data-a="mp-form" data-id="${esc(o.s.serie)}" data-k="${mpKey(o.y,o.m)}">${ic('check')} Marcar culminado</button>`}
         <button class="iconbtn" title="Cronograma" data-a="ser-crono" data-id="${esc(o.s.serie)}">${ic('cal')}</button></div></td></tr>`; };
-  return `<div class="grid g4">${Kpi('cal','ic-blue',lista.length,`MP programados · ${MESES[m-1]}`)}${Kpi('check','ic-teal',hechos,'Culminados')}${Kpi('clock'in P?'clock':'info','ic-amber',lista.length-hechos,pasado?'No culminados':'Pendientes')}${Kpi('alert','ic-red',venc.length,'URGENTES · fuera de mes')}</div>
+  return `<div class="grid g4">${Kpi('cal','ic-blue',lista0.length,`MP programados · ${MESES[m-1]}`)}${Kpi('check','ic-teal',hechos,'Culminados')}${Kpi('clock'in P?'clock':'info','ic-amber',lista0.length-hechos,pasado?'No culminados':'Pendientes')}${Kpi('alert','ic-red',venc.length,'URGENTES · fuera de mes')}</div>
   <div class="note" style="margin:16px 0">${ic('info')}<span>Cada <b>1.º de mes</b> el equipo de ingeniería recibe por Telegram y correo la lista de clientes y equipos con <b>mantenimiento preventivo</b> según los cronogramas. Al marcar un MP como <b>culminado</b> se avisa al grupo, y si un MP queda sin culminar al terminar su mes, pasa a <b>URGENTE</b> y se recuerda cada 1.º de mes hasta cerrarlo.</span></div>
   ${venc.length?`<div class="card urgbox" style="margin-bottom:16px;overflow:hidden"><div class="row" style="padding:12px 16px;border-bottom:1px solid #f2c3c8;background:#fff3f4"><b style="color:var(--c-emg);flex:1">${ic('alert')} URGENTE — Mantenimientos fuera de mes (${venc.length})</b></div>
     <div class="tbl-wrap"><table class="tb"><thead><tr><th>Cliente</th><th>Equipo</th><th>Plan</th><th>Mes programado</th><th>Estado</th><th></th></tr></thead><tbody>${venc.map(o=>fila(o,true)).join('')}</tbody></table></div></div>`:''}
   <div class="toolbar" style="margin-top:0"><select class="inp auto" data-ch="mp-mes">${meses.map(k=>{const[a,b]=k.split('-').map(Number);return `<option value="${k}" ${k===sel?'selected':''}>${MESES[b-1]} ${a}${k===mpKey(hy,hm)?' (este mes)':''}</option>`}).join('')}</select>
-    <div class="spacer"></div><button class="btn btn-ghost" data-a="mp-aviso">${ic('send')} Enviar agenda del mes a ingeniería</button></div>
+    <label class="search">${ic('search')}<input data-in="mp-q" placeholder="Buscar sede, equipo o serie…" value="${esc(S.mpQ||'')}"></label>
+    <select class="inp auto" data-ch="mp-est">${['Todos','Pendiente','Culminado'].map(x=>`<option ${x===me?'selected':''}>${x}</option>`).join('')}</select>
+    <div class="spacer"></div><button class="btn btn-ghost" data-a="mp-csv">${ic('download')} Descargar Excel</button><button class="btn btn-ghost" data-a="mp-aviso">${ic('send')} Enviar agenda del mes a ingeniería</button></div>
   <div class="card" style="overflow:hidden">${lista.length?`<div class="tbl-wrap"><table class="tb"><thead><tr><th>Cliente</th><th>Equipo</th><th>Plan</th><th>Estado</th><th></th></tr></thead><tbody>${lista.map(o=>fila(o,false)).join('')}</tbody></table></div>`:Empty(`No hay mantenimientos preventivos programados para ${MESES[m-1]} ${y}.`)}</div>`;
 }
 function MPForm(){
@@ -3228,7 +3258,11 @@ function act(a,d,el,ev){
     case 'pj-form': S.modal={type:'pj-form',id:d.id}; renderModal(); break;
     case 'pj-open': S.stTab='inst'; S.stPj=d.id; render(); window.scrollTo(0,0); break;
     case 'pj-back': S.stPj=null; render(); break;
-    case 'pj-estado': { const p=pjBy(d.id); if(p){ p.estado=d.v; saveCol('proyectos'); render(); } break; }
+    case 'mp-csv': { const [hy,hm]=mesHoy(), sel=S.mpMes||mpKey(hy,hm), [y,m]=sel.split('-').map(Number);
+      const rows=[['Sede','Equipo','Serie','Plan','Mes','Estado','Fecha ejecución','Ingeniero','Observaciones']].concat(mpMes(y,m).map(o=>{ const h=o.hecho; return [cliOfSerie(o.s).nombre,eqFull(o.s.equipoId),o.s.serie,o.c,MESES[m-1]+' '+y,h?'Culminado':'Pendiente',h?(h.fecha||''):'',h?(h.por||''):'',h?(h.nota||''):'']; }));
+      const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=`Mantenimientos-${MESES[m-1]}-${y}.csv`; document.body.appendChild(a); a.click(); a.remove(); toast('Descargado: ábrelo con Excel'); break; }
+    case 'pj-estado': { const p=pjBy(d.id); if(p){ const prev=p.estado; p.estado=d.v; saveCol('proyectos'); if(d.v==='Cerrado'&&prev!=='Cerrado') pjRegistrar(p); render(); } break; }
     case 'pj-chk': { const p=pjBy(d.id); if(p){ p.checks=p.checks||{}; if(p.checks[d.k]) delete p.checks[d.k]; else p.checks[d.k]=true; saveCol('proyectos'); const y=window.scrollY; render(); window.scrollTo(0,y); } break; }
     case 'pj-del': { const p=pjBy(d.id); if(p) confirmDel('Eliminar instalación',`¿Eliminar <b>${esc(p.nombre)}</b>? No se puede deshacer.`,()=>{ DB.proyectos=DB.proyectos.filter(x=>x.id!==d.id); S.stPj=null; saveCol('proyectos'); S.modal=null; render(); toast('Instalación eliminada'); }); break; }
     case 'ficha-form': S.modal={type:'ficha-form',id:d.id}; renderModal(); break;
@@ -3468,6 +3502,7 @@ function submit(form,name){
 document.addEventListener('click',e=>{ document.querySelectorAll('.dd.open').forEach(x=>{ if(!x.contains(e.target)) x.classList.remove('open'); }); const el=e.target.closest('[data-a]'); if(!el) return; if(el.tagName==='A') return; act(el.dataset.a,el.dataset,el,e); });
 document.addEventListener('submit',e=>{ const f=e.target.closest('[data-form]'); if(!f) return; e.preventDefault(); submit(f,f.dataset.form); });
 let durT; document.addEventListener('input',e=>{ const k=e.target.dataset.in;
+  if(k==='mp-q'){ S.mpQ=e.target.value; const pos=e.target.selectionStart; render(); const n=document.querySelector('[data-in=mp-q]'); if(n){ n.focus(); n.setSelectionRange(pos,pos);} }
   if(k==='inv-q'){ S.invQ=e.target.value; const l=$('#invlist'); if(l){ const pos=e.target.selectionStart; render(); const n=document.querySelector('[data-in=inv-q]'); if(n){ n.focus(); n.setSelectionRange(pos,pos);} } }
   if(k==='st-fq'){ S.stFq=e.target.value; const pos=e.target.selectionStart; render(); const n=document.querySelector('[data-in=st-fq]'); if(n){ n.focus(); n.setSelectionRange(pos,pos);} }
   if(k==='res-url'){ clearTimeout(durT); durT=setTimeout(detectDuration,600); }
@@ -3493,6 +3528,7 @@ document.addEventListener('change',e=>{ const t=e.target, c=t.dataset.ch; if(!c)
   if(c==='usr-filtro'){ S.usrFiltro=t.value; render(); }
   if(c==='tk-estado'){ const tk=DB.tickets.find(x=>x.id===t.dataset.id); tk.estado=t.value; if(t.value==='Cerrado') tk.cerrado=today(); if(S.cloud) api('update_ticket',{id:tk.id,fields:{estado:t.value,cerrado:tk.cerrado||''}}).catch(()=>{}); toast(`${tk.id} → ${t.value}`); render(); }
   if(c==='mp-mes'){ S.mpMes=t.value; render(); }
+  if(c==='mp-est'){ S.mpEst=t.value; render(); }
   if(c==='inv-sede'){ S.invSede=t.value; render(); }
   if(c==='cr-anio'){ S.modal.anio=+t.value; renderModal(); }
   if(c==='acc-filtro'){ S.accFiltro=t.value; render(); }
@@ -4431,6 +4467,9 @@ function agendaMP_(d, hoy) {
     t += '\n\n🚨🚨 URGENTE — MP FUERA DE MES (' + venc.length + ')\nNo se culminaron en su mes programado:\n\n' +
       agruparPorCliente_(d, venc, function (o) { return '   ⚠️ ' + nomEq_(d, o.s) + ' · Serie ' + o.s.serie + ' · ' + o.c + ' de ' + MESES_[o.m - 1] + ' ' + o.y + ' (' + o.atraso + ' mes' + (o.atraso > 1 ? 'es' : '') + ' de atraso)'; });
   }
+  var ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1, sig = mpDelMes_(d, ny, nm).filter(function (o) { return !o.hecho; });
+  if (sig.length) t += '\n\n📆 PRÓXIMO MES — ' + MESES_[nm - 1].toUpperCase() + ' ' + ny + ' (' + sig.length + ')\nPara que lo vayan planificando:\n\n' +
+    agruparPorCliente_(d, sig, function (o) { return '   • ' + nomEq_(d, o.s) + ' · Serie ' + o.s.serie + ' · ' + o.c; });
   t += '\n\n👉 Al terminar cada MP, márcalo como culminado en la plataforma: Servicio técnico → Control de MP.';
   return { texto: t, total: pend.length, vencidos: venc.length };
 }
