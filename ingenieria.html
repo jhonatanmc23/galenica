@@ -2003,7 +2003,7 @@ function aiRecursos(q,eq,all){
    PANEL ADMINISTRACIÓN
    ========================================================================= */
 function AdminShell(){
-  const open=(S.user.rol==='Técnico'?DB.tickets.filter(mine):DB.tickets).filter(t=>t.estado!=='Cerrado').length;
+  const open=DB.tickets.filter(t=>t.estado!=='Cerrado').length;
   const nav=[['resumen','chart','Resumen'],['equipos','folder','Equipos y contenido'],['certs','cert','Certificados'],['ia','brain','Entrenar IA'],['clientes','user','Clientes y accesos'],['tickets','ticket','Tickets',open],['avisos','phone','Avisos a guardia'],['st','shield','Servicio técnico']];
   const titles={mis:'Mis casos y órdenes de trabajo',ot:'Informes y dashboard de servicio',tickets:'Tickets recibidos de clientes',resumen:'Resumen operativo',equipos:'Equipos y contenido',certs:'Certificados de capacitación',ia:'Entrenar la IA de soporte',clientes:'Clientes y códigos de acceso',tickets:'Tickets de soporte',avisos:'Avisos de tickets al celular de guardia',st:'Servicio técnico · Exclusivo Galénica'};
   return `<div class="admin ${S.navOpen?'navopen':''}"><div class="nav-back" data-a="nav-close"></div>
@@ -2700,7 +2700,7 @@ function InviteModal(){
   return W('Enviar acceso',`<p class="sub" style="margin-bottom:10px">Mensaje listo para enviar a <b>${esc(u.nombre)}</b>:</p><textarea class="inp" id="inviteTxt" rows="11">${esc(txt)}</textarea>`,
     `<button class="btn btn-ghost" data-a="invite-copy">${ic('copy')} Copiar</button>${u.correo?`<a class="btn btn-ghost" href="mailto:${esc(u.correo)}?subject=${encodeURIComponent('Tu acceso al Centro de Entrenamiento IVD — Galénica')}&body=${encodeURIComponent(txt)}">${ic('send')} Correo</a>`:''}<a class="btn btn-primary" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(txt)}">${ic('chat')} WhatsApp</a>`);
 }
-function ATickets(){ engLoad(); const TK=S.user.rol==='Técnico'?DB.tickets.filter(mine):DB.tickets;
+function ATickets(){ engLoad(); const TK=DB.tickets;
   const f=S.tkF||'abiertos', q=S.tkR||'todos';
   const ab=TK.filter(t=>!cerrado(t)), ce=TK.filter(cerrado), ia=TK.filter(porIA);
   let l=f==='abiertos'?ab:f==='cerrados'?ce:TK.slice();
@@ -2740,7 +2740,7 @@ function renderModal(){
   const f=root.querySelector('[autofocus]'); if(f) setTimeout(()=>f.focus(),60);
 }
 function LoginModal(){
-  const t=S.loginTab, locked=Date.now()<S.lockUntil;
+  const t=S.loginTab, locked=false;
   return `<div class="mb-back" data-a="close-bg"><div class="mbox" id="loginbox"><div class="mh">${LOGO_IMG(false,26)}<h3 style="margin-left:6px">Ingeniería · Acceso del personal</h3><button class="iconbtn" data-a="close">${ic('x')}</button></div>
   <div class="mbody"><div style="display:none"></div>
   ${false?`<form data-form="login-cliente">
@@ -3104,9 +3104,8 @@ function submit(form,name){
     enter(u.nombre,c.nombre,u.celular);
   }
   else if(name==='login-admin'){
-    if(Date.now()<S.lockUntil) return;
     const okAdmin=u=>{ S.user=u; sessSave(); startWatch(); S.fails=0; S.view='admin'; S.atab=u.rol==='Técnico'?'mis':'tickets'; S.modal=null; S.stUnlocked=false; render(); toast(`Sesión iniciada · ${u.rol}`); };
-    const bad=msg=>{ S.fails++; if(S.fails>=3){ S.lockUntil=Date.now()+30000; S.fails=0; S.loginErr='Demasiados intentos. Acceso bloqueado 30 segundos.'; setTimeout(()=>{S.loginErr='';if(S.modal&&S.modal.type==='login')renderModal();},30000);} else S.loginErr=msg||`Usuario o contraseña incorrectos (${S.fails}/3).`;
+    const bad=msg=>{ S.fails++; S.loginErr=msg||'Usuario o contraseña incorrectos.';
       renderModal(); const b=$('#loginbox'); b&&b.classList.add('shake'); };
     if(S.conn.conector){
       api('admin_login',{u:v.u,p:v.p,conDatos:true}).then(j=>{ if(!j.ok) return bad(); S.token=j.token; okAdmin({u:v.u.trim().toLowerCase(),nombre:j.nombre,rol:j.rol,pais:j.pais||'PE'}); syncLoad(false,j.conDatos?{ok:true,version:j.version,pais:j.paisVista,data:j.data}:null); })
@@ -3443,7 +3442,7 @@ function tkAsignar(id,u){
   tkEvento(t,1,S.user.nombre,{ing:e.nombre,ingU:e.u}).then(ok=>{ if(ok===false){ Object.assign(t,prev); if(S.view==='admin') render(); toast(`No se pudo asignar ${t.id}: tu sesión venció o no hay conexión. Ingresa de nuevo e inténtalo otra vez.`,7000); } }); render(); toast(`${t.id} asignado a ${e.nombre}`);
 }
 const mine=t=>S.user&&(t.ingU===S.user.u||(t.ing&&sameName(t.ing,S.user.nombre)));
-const misOT=()=>S.user&&S.user.rol==='Técnico'?DB.ots.filter(o=>o.ingU===S.user.u||sameName(o.ing,S.user.nombre)):DB.ots;
+const misOT=()=>DB.ots;
 function AMis(){
   engLoad(); const u=S.user.u||'', fi=DB.firmas[u];
   const my=DB.tickets.filter(t=>mine(t)&&!cerrado(t)), done=DB.ots.filter(o=>o.ingU===u||sameName(o.ing,S.user.nombre)).slice(0,10);
@@ -4087,7 +4086,7 @@ function mezcla_(d, col, items, P) {
 }
 /* Usuario del panel de la sesión y si es Técnico (solo ve y toca lo suyo) */
 function staffSes_(b) { var u = CacheService.getScriptCache().get('ses_' + b.token); return staff_().filter(function (x) { return x.u === u; })[0] || null; }
-function esTec_(st) { return !!st && st.rol === 'Técnico'; }
+function esTec_(st) { return false; }   // todo el personal de Galénica (técnicos, coordinadores y administradores) ve y edita todo
 function esMio_(x, st) { return !!x && !!st && (x.ingU === st.u || (x.ing && nombre_(x.ing) === nombre_(st.nombre))); }
 function sesion_(tok) {
   // Sesión deslizante: cada uso válido la renueva 6 h más (el panel abierto no se cierra)
@@ -4367,4 +4366,3 @@ function autorizar() { DriveApp.getRootFolder(); UrlFetchApp.fetch('https://www.
 </script>
 </body>
 </html>
-<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="7ffbd48b-74e4-44d2-99fd-50f574a74527" data-app-host="app.netlify.com" data-account-tier="free"></script>
