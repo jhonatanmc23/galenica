@@ -2012,7 +2012,7 @@ function AdminShell(){
     <aside class="side">
       <div class="mini-logo" style="flex-direction:column;align-items:flex-start;gap:6px">${LOGO_IMG(true,30)}<div class="lab">INGENIERÍA DE SERVICIO</div></div>
       <div class="lbl">Ingeniería</div>
-      ${NavBtn(['mis','wrench','Mis casos y OT',DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length||''])}${NavBtn(['tickets','ticket','Tickets recibidos',open])}${NavBtn(['ot','chart','Informes y dashboard'])}${NavBtn(['st','shield','Servicio técnico'])}
+      ${NavBtn(['resumen','chart','Resumen'])}${NavBtn(['mis','wrench','Mis casos y OT',DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length||''])}${NavBtn(['tickets','ticket','Tickets recibidos',open])}${NavBtn(['ot','chart','Informes y dashboard'])}${NavBtn(['st','shield','Servicio técnico'])}
       <div class="foot">Desarrollado por<br><img src="${DEV.logoOscuro}" alt="Altheia" style="width:150px;margin:6px 0 2px"><br><button class="linkbtn" style="color:#a9c2ff" data-a="about">Acerca de</button></div>
     </aside>
     <div class="amain">
