@@ -3120,11 +3120,12 @@ function submit(form,name){
     const bad=msg=>{ S.fails++; S.loginErr=msg||'Usuario o contraseña incorrectos.';
       renderModal(); const b=$('#loginbox'); b&&b.classList.add('shake'); };
     if(S.conn.conector){
-      api('admin_login',{u:v.u,p:v.p,conDatos:true}).then(j=>{ if(!j.ok) return bad(); S.token=j.token; okAdmin({u:v.u.trim().toLowerCase(),nombre:j.nombre,rol:j.rol,pais:j.pais||'PE'}); syncLoad(false,j.conDatos?{ok:true,version:j.version,pais:j.paisVista,data:j.data}:null); })
+      { const bt=document.querySelector('form[data-form="login-admin"] button'); if(bt){ bt.disabled=true; bt.innerHTML='⏳ Ingresando… (puede tardar unos segundos)'; } }
+      api('admin_login',{u:v.u.trim(),p:String(v.p).trim(),conDatos:true}).then(j=>{ if(!j.ok) return bad(); S.token=j.token; okAdmin({u:v.u.trim().toLowerCase(),nombre:j.nombre,rol:j.rol,pais:j.pais||'PE'}); syncLoad(false,j.conDatos?{ok:true,version:j.version,pais:j.paisVista,data:j.data}:null); })
         .catch(e=>bad(/incorrect/i.test(e.message)?'':'No hay conexión con el servidor. Inténtalo en un momento.'));
       return;
     }
-    const u=DB.staff.find(x=>x.u===v.u.trim().toLowerCase()&&x.p===v.p);
+    const u=DB.staff.find(x=>x.u===v.u.trim().toLowerCase()&&x.p===String(v.p).trim());
     if(u){ const c={...u}; delete c.p; okAdmin(c); } else bad();
   }
   else if(name==='tk-nuevo'){ tkNuevoSubmit(v); }
