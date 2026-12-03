@@ -2165,7 +2165,7 @@ function Cols(data,{color='#14A89A',fmt=soles}={}){
 }
 const KpiAh=(i,c,v,l,f)=>`<div class="card kpi kah"><div class="ic ${c}">${ic(i)}</div><div style="min-width:0"><div class="v">${v}</div><div class="l">${l}</div>${f?`<div class="fx">${f}</div>`:''}</div></div>`;
 
-const AvisoConector=()=>{ const pend=iaPend('get').length; if(!S.cloud||S.conn.ver>=8) return '';
+const AvisoConector=()=>{ const pend=iaPend('get').length; if(!S.cloud||!S.conn.ver||S.conn.ver>=8) return '';   // ver=0: versión aún no conocida (datos en caché / sin conexión) → no avisar
   return `<div class="note" style="background:#fff6e8;border-color:#f3d39b;margin-bottom:14px">${ic('shield')}<span><b>El conector de Google está desactualizado</b>: no puede guardar los casos que resuelve la IA, por eso no se cuentan${pend?` (${pend} pendiente${pend>1?'s':''} en este navegador)`:''}. En Apps Script pega el código nuevo y publica: <b>Implementar → Administrar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar</b>. Luego presiona aquí: <button class="btn btn-sm btn-primary" data-a="sync" style="margin-left:4px">${ic('refresh')} Actualizar datos</button></span></div>`; };
 function CorrCols(per){
   const ks=mesesPer(per), cols={Cerrado:'#1ea672',Abierto:'#d64545'};
@@ -2381,7 +2381,7 @@ function UsoModal(){
     <div class="card" style="margin-top:16px"><div class="pad" style="padding-bottom:6px"><h2 class="t">Últimas actividades</h2></div><div class="tbl-wrap"><table class="tb"><thead><tr><th>Fecha</th><th>Usuario</th><th>Sede</th><th>Qué vio</th></tr></thead><tbody>
       ${ult.map(e=>`<tr><td style="white-space:nowrap">${fmtDT(e.f)}</td><td>${esc(e.u)}</td><td>${esc(e.s)}</td><td><span class="chip" style="background:${USO_COL[e.t]||'#2E5BD8'}1a;color:${USO_COL[e.t]||'#2E5BD8'}">${esc(e.t)}</span> ${esc(e.i)}${e.prueba?' <span class="chip amber">Prueba</span>':''}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Aún no hay actividad registrada en este período.</td></tr>'}
     </tbody></table></div></div>
-    ${S.cloud&&S.conn.ver<9?`<div class="note" style="margin-top:14px;background:#fff6e8;border-color:#f3d39b">${ic('shield')}<span>Para registrar lo que ven los usuarios hay que publicar el conector versión 9.</span></div>`:''}
+    ${S.cloud&&S.conn.ver&&S.conn.ver<9?`<div class="note" style="margin-top:14px;background:#fff6e8;border-color:#f3d39b">${ic('shield')}<span>Para registrar lo que ven los usuarios hay que publicar el conector versión 9.</span></div>`:''}
   </div>`,'',true);
 }
 // Demo: actividad de ejemplo (se reemplaza por la real al conectar la nube)
@@ -2480,7 +2480,7 @@ function AKb(){
   </tbody></table></div>`;
 }
 function ADocs(){
-  const viejo=S.cloud&&(S.conn.ver||0)<10;
+  const viejo=S.cloud&&S.conn.ver&&S.conn.ver<10;
   return `<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><span class="sub" style="flex:1;min-width:240px">Manuales del operador, insertos y boletines <b>para usuario</b>. La IA responde <b>solo</b> con lo que está aquí y con las soluciones aprobadas; no busca en internet.</span>
     <div class="row" style="gap:8px"><select class="inp auto" id="docEq"><option value="*">Todos los equipos</option>${DB.equipos.map(e=>`<option value="${e.id}">${esc(e.modelo)}</option>`).join('')}</select>
     <label class="btn btn-primary fileb">${ic('upload')} Subir manual PDF<input type="file" accept="application/pdf" multiple data-ch="doc-up"></label></div></div>
