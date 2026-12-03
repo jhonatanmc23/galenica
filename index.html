@@ -2556,7 +2556,7 @@ function AInventario(){
     ${items.map(x=>{const e=eqById(x.equipoId),n=nextMP(x),[iy,im]=(x.instalacion||'-').split('-');return `<tr${x.desinstalado?' style="opacity:.7"':''}><td><b>${esc(x.serie)}</b>${x.desinstalado?`<div><span class="chip red" title="${esc(x.desinstNota||'')}">${esc(desinstTxt(x))}</span></div>`:''}</td><td>${esc(e.marca)} ${esc(e.modelo)}<div class="sub" style="font-size:12px">${esc(e.nombre||e.area||'')}</div></td>
       <td>${im?MESES[+im-1]+' '+iy:'—'}</td><td>${mpChip(serieFreq(x))}</td><td>${n?`${mpChip(n.c)} ${MESES[n.m-1]} ${n.y}${n.dif===0?' <span class="chip amber">este mes</span>':''}`:'—'}</td>
       <td><button class="btn btn-ghost btn-sm" data-a="ser-docs" data-id="${esc(x.serie)}">${ic('pdf')} ${(x.docs||[]).length}</button></td>
-      <td><div class="acts"><button class="btn btn-ghost btn-sm" data-a="ser-crono" data-id="${esc(x.serie)}">${ic('cal')} Cronograma</button><button class="iconbtn" title="Editar" data-a="ser-form" data-id="${esc(x.serie)}">${ic('edit')}</button>${isAdmin()?`<button class="iconbtn del" title="Eliminar" data-a="ser-del" data-id="${esc(x.serie)}">${ic('trash')}</button>`:''}</div></td></tr>`;}).join('')}
+      <td><div class="acts"><button class="btn btn-ghost btn-sm" data-a="ser-crono" data-id="${esc(x.serie)}">${ic('cal')} Cronograma</button>${x.desinstalado?`<button class="btn btn-ghost btn-sm" title="Volver a dejarlo activo" data-a="ser-reinst" data-id="${esc(x.serie)}">${ic('refresh')} Reinstalar</button>`:`<button class="btn btn-ghost btn-sm" title="Marcar como desinstalado" data-a="ser-desinst" data-id="${esc(x.serie)}">${ic('alert')} Desinstalar</button>`}<button class="iconbtn" title="Editar" data-a="ser-form" data-id="${esc(x.serie)}">${ic('edit')}</button>${isAdmin()?`<button class="iconbtn del" title="Eliminar" data-a="ser-del" data-id="${esc(x.serie)}">${ic('trash')}</button>`:''}</div></td></tr>`;}).join('')}
     </tbody></table></div></div>`;}).join(''):Empty('Aún no hay equipos instalados registrados. Usa "Registrar equipo instalado".')}</div>`;
 }
 function STLock(){
@@ -2843,7 +2843,7 @@ function SerCrono(){
   const years=[]; for(let y=iy;y<=+limaNow().date.slice(0,4)+3;y++) years.push(y);
   return W(`Cronograma · ${esc(eqName(x.equipoId))} · Serie ${esc(x.serie)}`,`<div class="row" style="margin-bottom:12px"><label class="sub">Desde <select class="inp auto" data-ch="cr-anio">${years.map(y=>`<option ${y===anio?'selected':''}>${y}</option>`).join('')}</select></label>${ed?'<span class="sub" style="font-size:12.5px">Toca un mes para cambiarlo a mano (vacío → MP3 → MP6 → MPA → INST).</span>':''}</div>
     <div style="overflow-x:auto">${cronoSheet(x,anio,ed)}</div>`,
-    `${ed?(x.desinstalado?`<button class="btn btn-ghost" data-a="ser-reinst" data-id="${esc(x.serie)}">${ic('refresh')} Reinstalar equipo</button>`:`<button class="btn btn-ghost" data-a="ser-desinst" data-id="${esc(x.serie)}">${ic('alert')} Marcar como desinstalado</button>`):''}${ed&&x.overrides&&Object.keys(x.overrides).length?`<button class="btn btn-ghost" data-a="cr-reset">${ic('refresh')} Volver al cálculo automático</button>`:''}<button class="btn btn-primary" data-a="print">${ic('print')} Imprimir / guardar PDF</button>`,true);
+    `${ed&&x.overrides&&Object.keys(x.overrides).length?`<button class="btn btn-ghost" data-a="cr-reset">${ic('refresh')} Volver al cálculo automático</button>`:''}<button class="btn btn-primary" data-a="print">${ic('print')} Imprimir / guardar PDF</button>`,true);
 }
 function SerDesinst(){
   const x=serBy(S.modal.id), hoy=limaNow().date.slice(0,7);
@@ -2851,7 +2851,7 @@ function SerDesinst(){
     <div class="note" style="margin-bottom:12px">${ic('info')}<span>${esc(eqName(x.equipoId))} · ${esc(cliOfSerie(x).nombre)}. Desde el mes que indiques ya no se programan mantenimientos ni avisos para esta serie. El historial y los documentos se conservan. Si el equipo vuelve a instalarse, usa «Reinstalar equipo».</span></div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="fg"><label class="f">Mes de desinstalación</label><input class="inp" type="month" name="mes" required value="${hoy}"></div>
     <div class="fg"><label class="f">Motivo / destino (opcional)</label><input class="inp" name="nota" maxlength="120" placeholder="Ej. Intercambio con equipo de otra sede"></div></div></form>`,
-    `<button class="btn btn-ghost" data-a="ser-crono" data-id="${esc(x.serie)}">Cancelar</button><button class="btn btn-primary" type="submit" form="fsd2">${ic('check')} Marcar desinstalado</button>`);
+    `<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" type="submit" form="fsd2">${ic('check')} Marcar desinstalado</button>`);
 }
 function SerDocs(){
   const x=serBy(S.modal.id), ed=S.view==='admin', docs=(x.docs||[]).slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
@@ -3036,7 +3036,7 @@ function act(a,d,el,ev){
     case 'ser-del': { const x=serBy(d.id); confirmDel('Eliminar equipo instalado',`¿Eliminar la serie <b>${esc(x.serie)}</b> (${esc(eqName(x.equipoId))}) de ${esc(cliOfSerie(x).nombre)}? Se borra también su cronograma.`,()=>{ DB.series=DB.series.filter(y=>y.serie!==d.id); saveCol('series'); }); break; }
     case 'cr-cell': { const x=serBy(S.modal.id), y=+d.y, m=+d.m, order=['','MP1','MP3','MP6','MPA','INST'], cur=codeFor(x,y,m); x.overrides={...(x.overrides||{}),[y+'-'+m]:order[(order.indexOf(cur)+1)%order.length]}; saveCol('series'); renderModal(); break; }
     case 'ser-desinst': S.modal={type:'ser-desinst',id:d.id}; renderModal(); break;
-    case 'ser-reinst': { const x=serBy(d.id); delete x.desinstalado; delete x.desinstNota; saveCol('series'); renderModal(); render(); toast('Equipo reinstalado: vuelve el cronograma'); break; }
+    case 'ser-reinst': { const x=serBy(d.id); delete x.desinstalado; delete x.desinstNota; saveCol('series'); if(S.modal) renderModal(); render(); toast('Equipo reinstalado: vuelve el cronograma'); break; }
     case 'cr-reset': { const x=serBy(S.modal.id); x.overrides={}; saveCol('series'); renderModal(); toast('Cronograma recalculado'); break; }
     case 'doc-del-s': { const x=serBy(S.modal.id); x.docs=(x.docs||[]).filter(z=>z.id!==d.id); saveCol('series'); renderModal(); toast('Documento eliminado'); break; }
     case 'st-embed': S.stEmbed=!S.stEmbed; render(); break;
@@ -3136,7 +3136,7 @@ function submit(form,name){
     if(S.modal.id) Object.assign(serBy(S.modal.id),data); else DB.series.push({...data,overrides:{},docs:[]});
     saveCol('series'); S.modal={type:'ser-crono',id:serie}; render(); toast('Equipo instalado guardado — cronograma generado');
   }
-  else if(name==='ser-desinst'){ const x=serBy(S.modal.id); if(!v.mes) return toast('Indica el mes'); x.desinstalado=v.mes; x.desinstNota=(v.nota||'').trim(); saveCol('series'); S.modal={type:'ser-crono',id:x.serie}; render(); toast('Equipo marcado como desinstalado desde '+desinstTxt(x).replace('Desinstalado · ','')); }
+  else if(name==='ser-desinst'){ const x=serBy(S.modal.id); if(!v.mes) return toast('Indica el mes'); x.desinstalado=v.mes; x.desinstNota=(v.nota||'').trim(); saveCol('series'); S.modal=null; render(); toast('Equipo marcado como desinstalado desde '+desinstTxt(x).replace('Desinstalado · ','')); }
   else if(name==='mp'){
     const x=serBy(S.modal.id), k=S.modal.k, fl=file('file');
     (async()=>{ try{ busy(true);
