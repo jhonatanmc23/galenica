@@ -1294,7 +1294,7 @@ const DB = {
   config: {},
   // Inventario: equipos instalados por sede (con N° de serie) — fuente de los cronogramas
   series: [],
-  fichas: [], kits: [], proyectos: [],   // Servicio técnico: fichas técnicas, kits de repuestos e instalaciones
+  fichas: [], kits: [], proyectos: [], tareas: [],   // Servicio técnico: fichas técnicas, kits de repuestos e instalaciones
   docsIA: [],   // solo manuales que sube Galénica (sin fuentes de internet)
 };
 const hashPin = s => { let h1=0xdeadbeef^7, h2=0x41c6ce57^7; for(const ch of String(s)){ const c=ch.charCodeAt(0); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677);} h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); return (4294967296*(2097151&h2)+(h1>>>0)).toString(36); };
@@ -1375,7 +1375,7 @@ function netUI(){
   b.innerHTML=`<span>${off?'● Sin conexión · modo sin internet':'⏳ Enviando a la nube…'}</span>${n?`<b>${n} pendiente${n>1?'s':''} de enviar</b>`:''}${!off&&n?'<button data-a="cola-ya">Enviar ahora</button>':''}`;
 }
 function aplicarDD(dd){
-  ['recursos','equipos','certificados','kb','series','checklists','fichas','kits','proyectos'].forEach(k=>{ if(Array.isArray(dd[k])) DB[k]=dd[k]; }); if(dd.config) DB.config=dd.config; S.stLoaded=true;
+  ['recursos','equipos','certificados','kb','series','checklists','fichas','kits','proyectos','tareas'].forEach(k=>{ if(Array.isArray(dd[k])) DB[k]=dd[k]; }); if(dd.config) DB.config=dd.config; S.stLoaded=true;
   DB.clientes=dd.clientes||[]; DB.usuarios=dd.usuarios||[]; DB.accesos=dd.accesos||[]; DB.tickets=dd.tickets||[]; DB.iaLog=dd.iaLog||[]; DB.vistas=dd.vistas||[]; DB.docsIA=dd.docsIA||[]; DB.ots=dd.ots||[]; DB.firmas=dd.firmas||{}; S.engs=null;
   (S.colaItems||[]).forEach(it=>{ // lo que aún no se envió se sigue viendo en pantalla
     if(it.tipo==='ot'){ if(!DB.ots.some(x=>x.id===it.ot.id)) DB.ots.unshift({...it.ot,pdf:URL.createObjectURL(it.pdf),sync:'pendiente'}); }
@@ -2073,7 +2073,7 @@ function AdminShell(){
     <aside class="side">
       <div class="mini-logo" style="flex-direction:column;align-items:flex-start;gap:6px">${LOGO_IMG(true,30)}<div class="lab">INGENIERÍA DE SERVICIO</div></div>
       <div class="lbl">Ingeniería</div>
-      ${S.user.rol==='Técnico'?NavBtn(['mis','wrench','Mis casos y OT',DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length||''])+NavBtn(['st','shield','Servicio técnico']):`${NavBtn(['resumen','chart','Resumen'])}${NavBtn(['mis','wrench','Mis casos y OT',DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length||''])}${NavBtn(['tickets','ticket','Tickets recibidos',open])}${NavBtn(['ot','chart','Informes y dashboard'])}${NavBtn(['st','shield','Servicio técnico'])}`}
+      ${S.user.rol==='Técnico'?NavBtn(['mis','wrench','Mis casos y OT',(DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length+tareasMias().length)||''])+NavBtn(['st','shield','Servicio técnico']):`${NavBtn(['resumen','chart','Resumen'])}${NavBtn(['mis','wrench','Mis casos y OT',(DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length+tareasMias().length)||''])}${NavBtn(['tickets','ticket','Tickets recibidos',open])}${NavBtn(['ot','chart','Informes y dashboard'])}${NavBtn(['st','shield','Servicio técnico'])}`}
       <div class="foot">Desarrollado por<br><img src="${DEV.logoOscuro}" alt="Altheia" style="width:150px;margin:6px 0 2px"><br><button class="linkbtn" style="color:#a9c2ff" data-a="about">Acerca de</button></div>
     </aside>
     <div class="amain">
@@ -2092,28 +2092,51 @@ const RISK={Alto:'red',Medio:'amber',Bajo:'green'};
 const Kpi=(i,c,v,l)=>`<div class="card kpi"><div class="ic ${c}">${ic(i)}</div><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`;
 const Bars=rows=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([t,n,c])=>`<div class="r"><span>${t}</span><div class="track"><i style="width:${n/mx*100}%;background:${c}"></i></div><b style="text-align:right">${n}</b></div>`).join('')}</div>`;};
 
+const tareaBy=id=>(DB.tareas||[]).find(t=>t.id===id);
+const esAdminSt=()=>S.user&&S.user.rol==='Administrador';
+const tareaPersonas=()=>{ const l=(S.engs&&S.engs.length)?S.engs:[]; const me=S.user&&{u:S.user.u,nombre:S.user.nombre,rol:S.user.rol}; return (me&&!l.some(x=>x.u===me.u)?[me,...l]:l).filter(x=>x.u); };
+const tareaMia=t=>S.user&&(t.para===S.user.u||(t.paraNombre&&sameName(t.paraNombre,S.user.nombre)));
+const tareasMias=()=>(DB.tareas||[]).filter(t=>t.estado!=='Hecha'&&tareaMia(t)&&(!t.fecha||t.fecha<=today()));
+const tareaPlazo=t=>{ if(!t.fecha) return ''; const d=Math.round((new Date(t.fecha+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5); return d<0?`<span class="chip red">Atrasado ${-d} día${d===-1?'':'s'}</span>`:d===0?'<span class="chip amber">Vence hoy</span>':`<span class="chip">Vence ${fmtD(t.fecha)}</span>`; };
+const TPRIO={Alta:'red',Media:'amber',Baja:''};
+function TareasMias(){
+  const l=tareasMias().sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+  return `<div class="card pad" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h2 class="t">Mis pendientes de hoy</h2><span class="chip ${l.length?'amber':'green'}">${l.length?l.length+' por hacer':'Al día'}</span></div>
+    ${l.length?`<div class="list" style="margin-top:6px">${l.map(t=>`<div class="it"><span class="chip ${TPRIO[t.prioridad]||''}">${esc(t.prioridad||'Media')}</span><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(t.titulo)}</b>${t.detalle?`<div class="sub" style="font-size:12.5px">${esc(t.detalle)}</div>`:''}<div class="sub" style="font-size:12px;margin-top:3px">${tareaPlazo(t)}${t.por?` · asignado por ${esc(t.por)}`:''}</div></div><button class="btn btn-primary btn-sm" data-a="tarea-ok" data-id="${t.id}">${ic('check')} Hecho</button></div>`).join('')}</div>`:'<div class="sub" style="margin-top:6px">No tienes pendientes para hoy.</div>'}</div>`;
+}
+function TareasAdmin(){
+  engLoad(); const all=DB.tareas||[], ab=all.filter(t=>t.estado!=='Hecha').sort((a,b)=>(a.fecha||'9999').localeCompare(b.fecha||'9999')), hs=all.filter(t=>t.estado==='Hecha').sort((a,b)=>(b.hechaT||'').localeCompare(a.hechaT||'')).slice(0,8);
+  const fila=t=>`<tr><td><b>${esc(t.titulo)}</b>${t.detalle?`<div class="sub" style="font-size:12px">${esc(t.detalle)}</div>`:''}</td><td>${esc(t.paraNombre||t.para)}</td><td>${t.estado==='Hecha'?`<span class="chip green">${ic('check')} Hecho ${fmtD(t.hechaT)}</span>`:tareaPlazo(t)}</td><td><span class="chip ${TPRIO[t.prioridad]||''}">${esc(t.prioridad||'Media')}</span></td><td><div class="acts"><button class="btn ${t.estado==='Hecha'?'btn-ghost':'btn-primary'} btn-sm" data-a="tarea-ok" data-id="${t.id}">${t.estado==='Hecha'?'Reabrir':ic('check')+' Hecho'}</button><button class="iconbtn" title="Editar" data-a="tarea-form" data-id="${t.id}">${ic('edit')}</button><button class="iconbtn" title="Eliminar" data-a="tarea-del" data-id="${t.id}">${ic('trash')}</button></div></td></tr>`;
+  const atr=ab.filter(t=>t.fecha&&t.fecha<today()).length;
+  return `<div class="card" style="overflow:hidden;margin-top:16px"><div class="stch"><div><b>Pendientes del equipo</b><div class="sub" style="font-size:12.5px">${ab.length} por hacer${atr?` · <span style="color:var(--c-emg);font-weight:700">${atr} atrasado${atr>1?'s':''}</span>`:''}. Cada ingeniero ve solo los suyos de hoy.</div></div><button class="btn btn-primary btn-sm" data-a="tarea-form">${ic('plus')} Asignar pendiente</button></div>
+    ${ab.length?`<div class="tbl-wrap"><table class="tb"><thead><tr><th>Pendiente</th><th>Asignado a</th><th>Debe cerrarse</th><th>Prioridad</th><th></th></tr></thead><tbody>${ab.map(fila).join('')}</tbody></table></div>`:'<div class="sub" style="padding:16px">No hay pendientes abiertos. Usa «Asignar pendiente» para repartir trabajo.</div>'}
+    ${hs.length?`<div style="padding:8px 16px;border-top:1px solid var(--line)"><button class="linkbtn" data-a="tarea-hist">${S.tareaHist?'Ocultar':'Ver'} hechos recientes (${hs.length})</button></div>${S.tareaHist?`<div class="tbl-wrap"><table class="tb"><tbody>${hs.map(fila).join('')}</tbody></table></div>`:''}`:''}</div>`;
+}
+function TareaForm(){
+  const t=S.modal.id?tareaBy(S.modal.id):{prioridad:'Media',fecha:today()}, ps=tareaPersonas();
+  return W(S.modal.id?'Editar pendiente':'Asignar pendiente',`<form data-form="tarea" id="ftarea">
+    <div class="fg"><label class="f">¿Qué hay que hacer?</label><input class="inp" name="titulo" required placeholder="Ej. Hacer MP del Dymind en Clínica San Gabriel" value="${esc(t.titulo||'')}"></div>
+    <div class="fg"><label class="f">Detalle <span class="sub">(opcional)</span></label><textarea class="inp" name="detalle" rows="3">${esc(t.detalle||'')}</textarea></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:12px"><div class="fg"><label class="f">Asignar a</label><select class="inp" name="para" required><option value="">Elegir…</option>${ps.map(x=>`<option value="${esc(x.u)}" ${t.para===x.u?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></div>
+    <div class="fg"><label class="f">Debe cerrarse el</label><input class="inp" type="date" name="fecha" required value="${esc(t.fecha||'')}"></div>
+    <div class="fg"><label class="f">Prioridad</label><select class="inp" name="prioridad">${opt(['Alta','Media','Baja'],t.prioridad||'Media')}</select></div></div></form>`,
+    `<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" type="submit" form="ftarea">${ic('check')} Guardar</button>`);
+}
 function AResumen(){
-  const open=DB.tickets.filter(t=>t.estado!=='Cerrado'), pr=Math.round(S.stats.resueltas/Math.max(1,S.stats.consultas)*100);
-  const lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10), ok=DB.accesos.filter(a=>a.ok);
-  const sem=ok.filter(a=>String(a.fecha||'').slice(0,10)>=lim).length, sinAviso=DB.tickets.filter(t=>t.estado!=='Cerrado'&&!(t.alerta&&Object.values(t.alerta).some(Boolean))).length;
-  return `${Impacto()}<h2 class="t" style="font-size:17px;margin:4px 0 12px">Operación del portal</h2><div class="grid g4">
-    ${Kpi('user','ic-blue',DB.clientes.filter(c=>c.activo).length,'Clientes con acceso activo')}
-    ${Kpi('eye','ic-teal',sem,'Ingresos al portal (7 días)')}
+  const open=DB.tickets.filter(t=>t.estado!=='Cerrado'), [hy,hm]=mesHoy(), venc=mpVencidos(), pend=mpMes(hy,hm).filter(o=>!o.hecho), atrI=(DB.proyectos||[]).filter(p=>pjDias(p)!==null&&pjDias(p)<0).length;
+  return `${TareasMias()}<div class="grid g4">
     ${Kpi('ticket','ic-red',open.length,'Tickets abiertos')}
-    ${Kpi('spark','ic-violet',(DB.tickets.length?Math.round(DB.tickets.filter(porIA).length/DB.tickets.length*100):0)+'%','Casos resueltos por la IA')}
+    ${Kpi('alert','ic-red',venc.length,'MP atrasados')}
+    ${Kpi('cal','ic-amber',pend.length,`MP pendientes de ${MESES[hm-1]}`)}
+    ${Kpi('wrench','ic-amber',atrI,'Instalaciones atrasadas')}
   </div>
+  ${esAdminSt()?TareasAdmin():''}
   ${(()=>{const due=DB.series.map(x=>({x,n:nextMP(x)})).filter(o=>o.n&&o.n.dif<=1).sort((a,b)=>a.n.dif-b.n.dif);return due.length?`<div class="card pad" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h2 class="t">Mantenimientos preventivos — este mes y el próximo</h2><button class="linkbtn" data-a="atab" data-tab="st">Ver inventario</button></div>
     <div class="list" style="margin-top:6px">${due.map(({x,n})=>`<div class="it">${mpChip(n.c)}<div style="flex:1;min-width:0"><b style="font-size:14px">${esc(cliOfSerie(x).nombre)}</b><div class="sub" style="font-size:12.5px">${esc(eqName(x.equipoId))} · Serie ${esc(x.serie)}</div></div><span class="chip ${n.dif===0?'amber':'blue'}">${MESES[n.m-1]} ${n.y}</span></div>`).join('')}</div></div>`:'';})()}
-  <div class="grid g2" style="margin-top:16px">
-    <div class="card pad"><div class="row" style="justify-content:space-between"><h2 class="t">Últimos ingresos</h2><button class="linkbtn" data-a="cli-acc">Ver todos</button></div>
-      <div class="list" style="margin-top:6px">${DB.accesos.slice().sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).slice(0,6).map(a=>`<div class="it"><div class="avatar" style="width:30px;height:30px;font-size:11px;${a.ok?'':'background:#d14545'}">${esc(initials(a.nombre))}</div><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(a.nombre)}</b><div class="sub" style="font-size:12.5px">${esc(a.institucion)}</div></div>${a.ok?'':`<span class="chip red">${esc(a.motivo||'Rechazado')}</span>`}<span class="sub" style="font-size:12.5px">${fmtDT(a.fecha)}</span></div>`).join('')}</div></div>
+
+  <div style="margin-top:16px">
     <div class="card pad"><div class="row" style="justify-content:space-between"><h2 class="t">Tickets abiertos</h2><button class="linkbtn" data-a="atab" data-tab="tickets">Gestionar</button></div>
       <div class="list" style="margin-top:6px">${open.map(t=>`<div class="it"><span class="chip ${PRIO[t.prioridad]}">${t.prioridad}</span><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(t.cliente)}</b><div class="sub" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.sintoma)}</div></div>${AvisoChip(t)}</div>`).join('')||'<p class="sub">Sin tickets abiertos 🎉</p>'}</div></div>
-    <div class="card pad"><h2 class="t">Contenido del portal</h2><p class="sub" style="font-size:13px;margin-bottom:16px">Lo que ven los clientes</p>
-      ${Bars([['Videos',byType('video').length,'var(--c-video)'],['Manuales',byType('manual').length,'var(--c-manual)'],['Insertos',byType('inserto').length,'var(--c-inserto)'],['Certificados',DB.certificados.length,'var(--c-cert)']])}</div>
-    <div class="card pad"><div class="row" style="justify-content:space-between"><h2 class="t">Avisos a guardia</h2><button class="linkbtn" data-a="atab" data-tab="avisos">Configurar</button></div>
-      <p class="sub" style="font-size:13px;margin:4px 0 12px">Cada ticket nuevo llega al grupo de Telegram del celular de guardia ${GUARDIA_TG} y al correo de guardia.</p>
-      <div class="row"><span class="chip ${S.conn.conector?'green':'amber'}">${S.conn.conector?'Conector activo':'Modo demostración'}</span><span class="chip ${sinAviso?'amber':'green'}">${sinAviso} ticket${sinAviso===1?'':'s'} abierto${sinAviso===1?'':'s'} sin aviso</span></div></div>
   </div>`;
 }
 /* =========================================================================
@@ -2225,7 +2248,7 @@ function Cols(data,{color='#14A89A',fmt=soles}={}){
 }
 const KpiAh=(i,c,v,l,f)=>`<div class="card kpi kah"><div class="ic ${c}">${ic(i)}</div><div style="min-width:0"><div class="v">${v}</div><div class="l">${l}</div>${f?`<div class="fx">${f}</div>`:''}</div></div>`;
 
-const AvisoConector=()=>{ const pend=iaPend('get').length; if(!S.cloud||!S.conn.ver||S.conn.ver>=18) return '';   // ver=0: versión aún no conocida (datos en caché / sin conexión) → no avisar
+const AvisoConector=()=>{ const pend=iaPend('get').length; if(!S.cloud||!S.conn.ver||S.conn.ver>=19) return '';   // ver=0: versión aún no conocida (datos en caché / sin conexión) → no avisar
   return `<div class="note" style="background:#fff6e8;border-color:#f3d39b;margin-bottom:14px">${ic('shield')}<span><b>El conector de Google está desactualizado</b>: le faltan funciones nuevas: lo que registres en Servicio técnico (fichas, kits e instalaciones) y los casos de la IA no se guardarían en la nube${pend?` (${pend} pendiente${pend>1?'s':''} en este navegador)`:''}. En Apps Script pega el código nuevo y publica: <b>Implementar → Administrar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar</b>. Luego presiona aquí: <button class="btn btn-sm btn-primary" data-a="sync" style="margin-left:4px">${ic('refresh')} Actualizar datos</button></span></div>`; };
 function CorrCols(per){
   const ks=mesesPer(per), cols={Cerrado:'#1ea672',Abierto:'#d64545'};
@@ -2977,7 +3000,7 @@ const eqOpts=(v,all=false)=>opt([...(all?[['*','Todos los equipos']]:[]),...DB.e
 function renderModal(){
   const m=S.modal, root=$('#modal');
   if(!m){ root.innerHTML=''; return; }
-  const h={ot:OTForm,'ot-ok':OTOk,'conf-firma':ConfFirma,login:LoginModal,res:ResViewer,'res-form':ResForm,'cli-form':CliForm,'usr-form':UsrForm,invite:InviteModal,'gs-guide':GsGuide,'eq-form':EqForm,'ser-form':SerForm,'pj-form':PjForm,'ficha-form':FichaForm,'kit-form':KitForm,'mp-form':MPForm,'ser-crono':SerCrono,'ser-desinst':SerDesinst,'ser-docs':SerDocs,'cert-form':CertForm,'cert-view':CertView,'kb-form':KbForm,'ah-cfg':AhorroCfg,uso:UsoModal,about:AboutModal,emg:EmgModal,confirm:ConfirmModal}[m.type]();
+  const h={ot:OTForm,'ot-ok':OTOk,'conf-firma':ConfFirma,login:LoginModal,res:ResViewer,'res-form':ResForm,'cli-form':CliForm,'usr-form':UsrForm,invite:InviteModal,'gs-guide':GsGuide,'eq-form':EqForm,'ser-form':SerForm,'pj-form':PjForm,'tarea-form':TareaForm,'ficha-form':FichaForm,'kit-form':KitForm,'mp-form':MPForm,'ser-crono':SerCrono,'ser-desinst':SerDesinst,'ser-docs':SerDocs,'cert-form':CertForm,'cert-view':CertView,'kb-form':KbForm,'ah-cfg':AhorroCfg,uso:UsoModal,about:AboutModal,emg:EmgModal,confirm:ConfirmModal}[m.type]();
   root.innerHTML=h; tablasMovil(root); if(m.type==='ot'||m.type==='conf-firma') otAfter();
   const f=root.querySelector('[autofocus]'); if(f) setTimeout(()=>f.focus(),60);
 }
@@ -3271,6 +3294,10 @@ function act(a,d,el,ev){
     case 'st-kit': S.stKit=d.id; S.stKitT=null; render(); break;
     case 'st-kit-t': S.stKitT=d.v; render(); break;
     case 'pj-form': S.modal={type:'pj-form',id:d.id}; renderModal(); break;
+    case 'tarea-form': engLoad(); S.modal={type:'tarea-form',id:d.id}; renderModal(); break;
+    case 'tarea-ok': { const t=tareaBy(d.id); if(t){ if(t.estado==='Hecha'){ t.estado='Pendiente'; delete t.hechaT; } else { t.estado='Hecha'; t.hechaT=today(); t.hechaPor=(S.user&&S.user.nombre)||''; } saveCol('tareas'); render(); toast(t.estado==='Hecha'?'Pendiente marcado como hecho':'Pendiente reabierto'); } break; }
+    case 'tarea-del': { const t=tareaBy(d.id); if(t) confirmDel('Eliminar pendiente',`¿Eliminar <b>${esc(t.titulo)}</b>?`,()=>{ DB.tareas=DB.tareas.filter(x=>x.id!==d.id); saveCol('tareas'); S.modal=null; render(); toast('Pendiente eliminado'); }); break; }
+    case 'tarea-hist': S.tareaHist=!S.tareaHist; render(); break;
     case 'pj-open': S.stTab='inst'; S.stPj=d.id; render(); window.scrollTo(0,0); break;
     case 'pj-back': S.stPj=null; render(); break;
     case 'mp-csv': { const [hy,hm]=mesHoy(), sel=S.mpMes||mpKey(hy,hm), [y,m]=sel.split('-').map(Number);
@@ -3402,6 +3429,16 @@ function submit(form,name){
     const data={serie,clienteId:v.clienteId,institucion:(DB.clientes.find(c=>c.id===v.clienteId)||{}).nombre||'',equipoId:v.equipoId,instalacion:v.instalacion,frecuencia:v.frecuencia,ingenieros:v.ingenieros.trim(),celIngenieros:v.celIngenieros.trim(),asesor:v.asesor.trim(),celAsesor:v.celAsesor.trim()};
     if(S.modal.id) Object.assign(serBy(S.modal.id),data); else DB.series.push({...data,overrides:{},docs:[]});
     saveCol('series'); S.modal={type:'ser-crono',id:serie}; render(); toast('Equipo instalado guardado — cronograma generado');
+  }
+  else if(name==='tarea'){
+    if(!v.titulo.trim()) return toast('Escribe el pendiente');
+    if(!v.fecha) return toast('Indica la fecha en que debe cerrarse');
+    if(!v.para) return toast('Elige a quién se lo asignas');
+    const e=tareaPersonas().find(x=>x.u===v.para)||{};
+    const data={titulo:v.titulo.trim(),detalle:(v.detalle||'').trim(),para:v.para,paraNombre:e.nombre||v.para,fecha:v.fecha,prioridad:v.prioridad||'Media'};
+    DB.tareas=DB.tareas||[]; const t=S.modal.id&&tareaBy(S.modal.id);
+    if(t) Object.assign(t,data); else DB.tareas.unshift({id:uid('tk'),estado:'Pendiente',creada:today(),por:(S.user&&S.user.nombre)||'',...data});
+    saveCol('tareas'); S.modal=null; render(); toast('Pendiente asignado a '+(e.nombre||v.para));
   }
   else if(name==='pj'){
     if(!v.nombre.trim()) return toast('Escribe el nombre de la instalación');
@@ -3756,7 +3793,7 @@ function AMis(){
   engLoad(); const u=S.user.u||'', fi=DB.firmas[u];
   const my=DB.tickets.filter(t=>mine(t)&&!cerrado(t)), done=DB.ots.filter(o=>o.ingU===u||sameName(o.ing,S.user.nombre)).slice(0,10);
   const step=t=>{ const f=tkFase(t); return f<=1?['Aceptar servicio',2,'btn-primary']:f===2?['Voy en camino',3,'btn-primary']:f===3?['Llegué a la sede',4,'btn-primary']:['Llenar Orden de Trabajo',5,'btn-teal']; };
-  return `<div class="card pad" style="margin-bottom:14px"><div class="row" style="gap:16px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:220px"><h2 class="t">Mi firma de ingeniero</h2><div class="sub" style="font-size:13px">Se coloca <b>automáticamente</b> en todas tus Órdenes de Trabajo. Súbela una sola vez (foto o imagen de tu firma sobre papel blanco).</div></div>
+  return `${TareasMias()}<div class="card pad" style="margin-bottom:14px"><div class="row" style="gap:16px;flex-wrap:wrap;align-items:center"><div style="flex:1;min-width:220px"><h2 class="t">Mi firma de ingeniero</h2><div class="sub" style="font-size:13px">Se coloca <b>automáticamente</b> en todas tus Órdenes de Trabajo. Súbela una sola vez (foto o imagen de tu firma sobre papel blanco).</div></div>
     ${fi?`<img src="${fi}" alt="Firma" style="height:70px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px">`:'<span class="chip red">Falta tu firma</span>'}
     <label class="btn btn-ghost btn-sm" style="cursor:pointer">${ic('plus')} ${fi?'Cambiar':'Subir'} firma<input type="file" accept="image/*" data-ch="firma-file" hidden></label></div></div>
   <div class="row" style="justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap"><h2 class="t">Mis servicios asignados (${my.length})</h2><button class="btn btn-ghost btn-sm" data-a="ot-open" data-id="">${ic('plus')} Nueva OT sin ticket</button></div>
@@ -4138,7 +4175,7 @@ function doPost(e) {
         if (b.conDatos) {   // una sola llamada: ingreso + datos (ahorra una espera)
           var vdl = file_() ? vista_(d, paL) : null;
           if (vdl && esTec_(st)) { vdl.tickets = (vdl.tickets || []).filter(function (x) { return esMio_(x, st); }); vdl.ots = (vdl.ots || []).filter(function (x) { return esMio_(x, st); }); }
-          res.data = vdl; res.version = 18; res.paisVista = paL; res.conDatos = true;
+          res.data = vdl; res.version = 19; res.paisVista = paL; res.conDatos = true;
         }
         return out_(res);
       }
@@ -4147,11 +4184,11 @@ function doPost(e) {
         // Sin ingresar no se entrega nada: el contenido se recibe al iniciar sesión (según la institución del usuario)
         return out_({ ok: true, data: {} });
       case 'ping':
-        return out_({ ok: true, version: 18, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
+        return out_({ ok: true, version: 19, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
       case 'load':
         var vd = file_() ? vista_(d, PA) : null, stL = staffSes_(b);
         if (vd && esTec_(stL)) { vd.tickets = (vd.tickets || []).filter(function (x) { return esMio_(x, stL); }); vd.ots = (vd.ots || []).filter(function (x) { return esMio_(x, stL); }); }
-        return out_({ ok: true, version: 18, pais: PA, data: vd });
+        return out_({ ok: true, version: 19, pais: PA, data: vd });
       case 'save_clientes':
         d.clientes = mezcla_(d, 'clientes', b.clientes, PA); if (b.usuarios) d.usuarios = mezcla_(d, 'usuarios', b.usuarios, PA); save_(d); return out_({ ok: true });
       case 'login': {
@@ -4321,7 +4358,7 @@ function doPost(e) {
       }
       case 'save': {
         // Guarda una colección completa (contenido del portal)
-        var permitidas = ['clientes', 'usuarios', 'recursos', 'equipos', 'certificados', 'kb', 'config', 'series', 'checklists', 'fichas', 'kits', 'proyectos'];
+        var permitidas = ['clientes', 'usuarios', 'recursos', 'equipos', 'certificados', 'kb', 'config', 'series', 'checklists', 'fichas', 'kits', 'proyectos', 'tareas'];
         if (permitidas.indexOf(b.coleccion) < 0) return out_({ ok: false, error: 'Colección no permitida' });
         d[b.coleccion] = Array.isArray(b.items) ? mezcla_(d, b.coleccion, b.items, PA) : b.items; save_(d); return out_({ ok: true });
       }
