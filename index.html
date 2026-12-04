@@ -2066,8 +2066,8 @@ function aiRecursos(q,eq,all){
    ========================================================================= */
 function AdminShell(){
   const open=DB.tickets.filter(t=>t.estado!=='Cerrado').length;
-  const nav=[['resumen','chart','Resumen'],['equipos','folder','Equipos y contenido'],['certs','cert','Certificados'],['ia','brain','Entrenar IA'],['clientes','user','Clientes y accesos'],['tickets','ticket','Tickets',open],['avisos','phone','Avisos a guardia'],['st','shield','Servicio técnico']];
-  const titles={mis:'Mis servicios',ot:'Órdenes de trabajo y dashboard',resumen:'Resumen operativo',equipos:'Equipos y contenido',certs:'Certificados de capacitación',ia:'Entrenar la IA de soporte',clientes:'Clientes y códigos de acceso',tickets:'Tickets de soporte',avisos:'Avisos de tickets al celular de guardia',st:'Servicio técnico · Exclusivo Galénica'};
+  const nav=[['resumen','chart','Resumen'],['pend','check','Pendientes del equipo',tareasAbiertas()||''],['equipos','folder','Equipos y contenido'],['certs','cert','Certificados'],['ia','brain','Entrenar IA'],['clientes','user','Clientes y accesos'],['tickets','ticket','Tickets',open],['avisos','phone','Avisos a guardia'],['st','shield','Servicio técnico']];
+  const titles={mis:'Mis servicios',ot:'Órdenes de trabajo y dashboard',resumen:'Resumen operativo',pend:'Pendientes del equipo',equipos:'Equipos y contenido',certs:'Certificados de capacitación',ia:'Entrenar la IA de soporte',clientes:'Clientes y códigos de acceso',tickets:'Tickets de soporte',avisos:'Avisos de tickets al celular de guardia',st:'Servicio técnico · Exclusivo Galénica'};
   return `<div class="admin ${S.navOpen?'navopen':''}"><div class="nav-back" data-a="nav-close"></div>
     <aside class="side">
       <div class="mini-logo" style="flex-direction:column;align-items:flex-start;gap:6px">${LOGO_IMG(true,30)}<div class="lab">PANEL INTERNO</div></div>
@@ -2081,7 +2081,7 @@ function AdminShell(){
       <div class="ahead"><button class="nav-burger" data-a="nav-open" aria-label="Abrir menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 class="t" style="font-size:20px;flex:1">${titles[S.atab]}</h1>
         <div class="who">${S.user.pais==='ALL'?`<select class="inp" data-ch="pais-v" title="País con el que trabajas" style="width:auto;padding:5px 8px;font-weight:700"><option value="PE" ${S.paisVista!=='CL'?'selected':''}>Perú</option><option value="CL" ${S.paisVista==='CL'?'selected':''}>Chile</option></select>`:''}<button class="iconbtn" data-a="notif-on" title="${notifOn()?'Avisos de casos nuevos: activados':'Activar avisos de casos nuevos'}" style="${notifOn()?'color:#137a52':'color:#d14545'}">🔔</button><div class="avatar">${esc(initials(S.user.nombre))}</div><div class="meta"><b>${esc(S.user.nombre)}</b><br><small>${esc(S.user.rol)}</small></div>
         <button class="iconbtn" title="Cerrar sesión" data-a="logout">${ic('logout')}</button></div></div>
-      <div class="acontent fade-in">${RefBar()}<div id="acv">${({resumen:AResumen,equipos:AEquipos,certs:ACerts,ia:AIA,clientes:AClientes,tickets:ATickets,avisos:AAvisos,st:AST,mis:AMis,ot:AOT})[S.atab]()}</div></div>
+      <div class="acontent fade-in">${RefBar()}<div id="acv">${({resumen:AResumen,pend:APend,equipos:AEquipos,certs:ACerts,ia:AIA,clientes:AClientes,tickets:ATickets,avisos:AAvisos,st:AST,mis:AMis,ot:AOT})[S.atab]()}</div></div>
       ${Footer()}
     </div></div>`;
 }
@@ -2094,7 +2094,10 @@ const Kpi=(i,c,v,l)=>`<div class="card kpi"><div class="ic ${c}">${ic(i)}</div><
 const Bars=rows=>{const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([t,n,c])=>`<div class="r"><span>${t}</span><div class="track"><i style="width:${n/mx*100}%;background:${c}"></i></div><b style="text-align:right">${n}</b></div>`).join('')}</div>`;};
 
 const tareaBy=id=>(DB.tareas||[]).find(t=>t.id===id);
-const esAdminSt=()=>S.user&&S.user.rol==='Administrador';
+const esAdminSt=()=>S.user&&S.user.rol!=='Técnico';
+const tareasAbiertas=()=>(DB.tareas||[]).filter(t=>t.estado!=='Hecha').length;
+const TPL_TAREA=['Ordenar el taller','Enviar informe de servicio','Pedir repuestos','Hacer mantenimiento preventivo','Llamar al cliente','Actualizar fichas y manuales','Revisar equipo en taller','Preparar kit de repuestos'];
+function APend(){ return `<div class="sub" style="font-size:13.5px">Asigna trabajo a los ingenieros con su fecha límite. Ellos ven solo lo suyo del día en «Mis casos y OT».</div>${TareasAdmin()}`; }
 const tareaPersonas=()=>{ const l=(S.engs&&S.engs.length)?S.engs:[]; const me=S.user&&{u:S.user.u,nombre:S.user.nombre,rol:S.user.rol}; return (me&&!l.some(x=>x.u===me.u)?[me,...l]:l).filter(x=>x.u); };
 const tareaMia=t=>S.user&&(t.para===S.user.u||(t.paraNombre&&sameName(t.paraNombre,S.user.nombre)));
 const tareasMias=()=>(DB.tareas||[]).filter(t=>t.estado!=='Hecha'&&tareaMia(t)&&(!t.fecha||t.fecha<=today()));
@@ -2116,6 +2119,7 @@ function TareasAdmin(){
 function TareaForm(){
   const t=S.modal.id?tareaBy(S.modal.id):{prioridad:'Media',fecha:today()}, ps=tareaPersonas();
   return W(S.modal.id?'Editar pendiente':'Asignar pendiente',`<form data-form="tarea" id="ftarea">
+    <div class="stsub" style="margin-top:0">Pendientes frecuentes <span class="sub">(toca uno para llenarlo)</span></div><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px">${TPL_TAREA.map(x=>`<button type="button" class="chip blue" style="cursor:pointer;border:0" data-a="tarea-tpl" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     <div class="fg"><label class="f">¿Qué hay que hacer?</label><input class="inp" name="titulo" required placeholder="Ej. Hacer MP del Dymind en Clínica San Gabriel" value="${esc(t.titulo||'')}"></div>
     <div class="fg"><label class="f">Detalle <span class="sub">(opcional)</span></label><textarea class="inp" name="detalle" rows="3">${esc(t.detalle||'')}</textarea></div>
     <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:12px"><div class="fg"><label class="f">Asignar a</label><select class="inp" name="para" required><option value="">Elegir…</option>${ps.map(x=>`<option value="${esc(x.u)}" ${t.para===x.u?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></div>
@@ -2138,7 +2142,7 @@ function AResumen(){
   <div style="margin-top:16px">
     <div class="card pad"><div class="row" style="justify-content:space-between"><h2 class="t">Tickets abiertos</h2><button class="linkbtn" data-a="atab" data-tab="tickets">Gestionar</button></div>
       <div class="list" style="margin-top:6px">${open.map(t=>`<div class="it"><span class="chip ${PRIO[t.prioridad]}">${t.prioridad}</span><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(t.cliente)}</b><div class="sub" style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.sintoma)}</div></div>${AvisoChip(t)}</div>`).join('')||'<p class="sub">Sin tickets abiertos 🎉</p>'}</div></div>
-  </div>`;
+  </div>${ResIndic()}`;
 }
 /* =========================================================================
    v1.7 — Indicadores de ahorro para gerencia + gráficas de servicio
@@ -3297,6 +3301,7 @@ function act(a,d,el,ev){
     case 'tarea-form': engLoad(); S.modal={type:'tarea-form',id:d.id}; renderModal(); break;
     case 'tarea-ok': { const t=tareaBy(d.id); if(t){ if(t.estado==='Hecha'){ t.estado='Pendiente'; delete t.hechaT; } else { t.estado='Hecha'; t.hechaT=today(); t.hechaPor=(S.user&&S.user.nombre)||''; } saveCol('tareas'); render(); toast(t.estado==='Hecha'?'Pendiente marcado como hecho':'Pendiente reabierto'); } break; }
     case 'tarea-del': { const t=tareaBy(d.id); if(t) confirmDel('Eliminar pendiente',`¿Eliminar <b>${esc(t.titulo)}</b>?`,()=>{ DB.tareas=DB.tareas.filter(x=>x.id!==d.id); saveCol('tareas'); S.modal=null; render(); toast('Pendiente eliminado'); }); break; }
+    case 'tarea-tpl': { const i=document.querySelector('#ftarea [name=titulo]'); if(i){ i.value=d.v; i.focus(); } break; }
     case 'tarea-hist': S.tareaHist=!S.tareaHist; render(); break;
     case 'pj-open': S.stTab='inst'; S.stPj=d.id; render(); window.scrollTo(0,0); break;
     case 'pj-back': S.stPj=null; render(); break;
@@ -3586,6 +3591,7 @@ document.addEventListener('change',e=>{ const t=e.target, c=t.dataset.ch; if(!c)
   if(c==='usr-filtro'){ S.usrFiltro=t.value; render(); }
   if(c==='tk-estado'){ const tk=DB.tickets.find(x=>x.id===t.dataset.id); tk.estado=t.value; if(t.value==='Cerrado') tk.cerrado=today(); if(S.cloud) api('update_ticket',{id:tk.id,fields:{estado:t.value,cerrado:tk.cerrado||''}}).catch(()=>{}); toast(`${tk.id} → ${t.value}`); render(); }
   if(c==='mp-mes'){ S.mpMes=t.value; render(); }
+  if(c==='res-p'){ S.resP=t.value; render(); }
   if(c==='pj-f'){ S.pjF=t.value; render(); }
   if(c==='mp-est'){ S.mpEst=t.value; render(); }
   if(c==='inv-sede'){ S.invSede=t.value; render(); }
@@ -3674,7 +3680,7 @@ function tkNuevoSubmit(v){
   } else { if(S.tkF.length) t.fotos=S.tkF.map(p=>({img:p.d})); DB.tickets.unshift(t); fin(t); }
 }
 /* Ingeniería: botón "Actualizar" (solo refresca la lista, no toda la página) */
-const ATABS={resumen:()=>AResumen(),equipos:()=>AEquipos(),certs:()=>ACerts(),ia:()=>AIA(),clientes:()=>AClientes(),tickets:()=>ATickets(),avisos:()=>AAvisos(),st:()=>AST(),mis:()=>AMis(),ot:()=>AOT()};
+const ATABS={resumen:()=>AResumen(),pend:()=>APend(),equipos:()=>AEquipos(),certs:()=>ACerts(),ia:()=>AIA(),clientes:()=>AClientes(),tickets:()=>ATickets(),avisos:()=>AAvisos(),st:()=>AST(),mis:()=>AMis(),ot:()=>AOT()};
 const RefBar=()=>['mis','tickets','ot'].includes(S.atab)&&S.cloud?`<div class="row" style="justify-content:flex-end;align-items:center;gap:10px;margin-bottom:10px"><span class="sub" id="refts" style="font-size:12px">${S.lastSync?'Actualizado '+S.lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}):''}</span><button class="btn btn-ghost btn-sm" data-a="eng-refresh" id="refbtn">↻ Actualizar órdenes y tickets</button></div>`:'';
 async function engRefresh(){
   const bt=document.getElementById('refbtn'); if(bt){ bt.disabled=true; bt.textContent='Actualizando…'; }
@@ -3999,6 +4005,13 @@ function otDemo(){ return; if(S.cloud||DB.ots.length) return; const eq=DB.equipo
 function barras(items,color,fmt){ const mx=Math.max(1,...items.map(i=>i[1])); return items.length?`<div class="bars">${items.map(([k,v])=>`<div class="br"><span class="k" title="${esc(k)}">${esc(k)}</span><span class="t"><i style="width:${Math.max(3,v/mx*100)}%;background:${color}"></i></span><b>${fmt?fmt(v):v}</b></div>`).join('')}</div>`:'<div class="sub">Sin datos en el período.</div>'; }
 const cuenta=(l,f)=>{ const m={}; l.forEach(x=>{ const k=f(x); if(k) m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]); };
 const prom=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+function ResIndic(){
+  otDemo(); const p=S.resP||'6', lim=p==='todo'?'0000-00':(()=>{ const d=new Date(); d.setMonth(d.getMonth()-(+p-1)); return d.toISOString().slice(0,7); })();
+  const l=misOT().filter(o=>String(o.fecha).slice(0,7)>=lim), cor=l.filter(o=>o.tipo==='Mantenimiento Correctivo'), prev=l.filter(o=>/Preventivo/.test(o.tipo));
+  const meses=[...new Set(l.map(o=>String(o.fecha).slice(0,7)))].sort(), porMes=meses.map(m=>[MESES[+m.slice(5)-1].slice(0,3)+' '+m.slice(2,4),l.filter(o=>String(o.fecha).slice(0,7)===m).length]);
+  const reps={}; l.forEach(o=>(o.rep||[]).forEach(r=>{ if(r.d) reps[r.d]=(reps[r.d]||0)+(+r.n||1); }));
+  return `<div class="row" style="justify-content:flex-end;gap:10px;margin:22px 0 -6px"><select class="inp" style="width:auto" data-ch="res-p"><option value="1" ${p==='1'?'selected':''}>Este mes</option><option value="3" ${p==='3'?'selected':''}>Últimos 3 meses</option><option value="6" ${p==='6'?'selected':''}>Últimos 6 meses</option><option value="todo" ${p==='todo'?'selected':''}>Todo</option></select></div>${l.length?DashBio(l,cor,prev,p,meses,porMes,reps):'<div class="card pad sub">Aún no hay Órdenes de Trabajo en este período. Cuando los ingenieros cierren servicios, aquí aparecerán la disponibilidad, el MTTR, el MTBF y el mapa del Perú con los correctivos.</div>'}`;
+}
 function AOT(){
   otDemo(); const p=S.otP||'6', v=S.otV||'dash', lim=p==='todo'?'0000-00':(()=>{ const d=new Date(); d.setMonth(d.getMonth()-(+p-1)); return d.toISOString().slice(0,7); })();
   let l=misOT().filter(o=>String(o.fecha).slice(0,7)>=lim);
