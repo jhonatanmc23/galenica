@@ -2178,7 +2178,7 @@ function ACuentas(){
   const act=l.filter(x=>x.activo).length, yo=S.user&&S.user.u;
   return `<div class="grid g3">${Kpi('user','ic-blue',l.length,'Cuentas del personal')}${Kpi('check','ic-teal',act,'Activas')}${Kpi('alert',l.length-act?'ic-red':'ic-amber',l.length-act,'Desactivadas')}</div>
   <div class="card" style="overflow:hidden;margin-top:16px"><div class="stch"><div><b>Cuentas del personal de Galénica</b><div class="sub" style="font-size:12.5px">Crea cuentas, elige el tipo y actívalas o desactívalas cuando alguien entra o sale del equipo.</div></div><button class="btn btn-primary btn-sm" data-a="cuenta-form">${ic('plus')} Nueva cuenta</button></div>
-    <div class="tbl-wrap"><table class="tb"><thead><tr><th>Nombre</th><th>Usuario</th><th>Tipo de cuenta</th><th>País</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(c=>`<tr style="${c.activo?'':'opacity:.6'}"><td><b>${esc(c.nombre)}</b>${c.u===yo?' <span class="chip">tú</span>':''}</td><td>${esc(c.u)}</td><td><span class="chip ${(ROL_INFO[c.rol]||[''])[0]}">${esc(c.rol)}</span></td><td>${esc(PAIS_TXT[c.pais]||c.pais)}</td><td>${c.activo?'<span class="chip green">Activa</span>':'<span class="chip red">Desactivada</span>'}</td><td><div class="acts"><button class="btn btn-ghost btn-sm" data-a="cuenta-form" data-u="${esc(c.u)}">${ic('edit')} Editar</button>${c.u===yo?'':`<button class="btn ${c.activo?'btn-ghost':'btn-primary'} btn-sm" data-a="cuenta-estado" data-u="${esc(c.u)}">${c.activo?'Desactivar':'Activar'}</button>`}</div></td></tr>`).join('')}</tbody></table></div>
+    <div class="tbl-wrap"><table class="tb"><thead><tr><th>Nombre</th><th>Usuario</th><th>Tipo de cuenta</th><th>País</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(c=>`<tr style="${c.activo?'':'opacity:.6'}"><td><b>${esc(c.nombre)}</b>${c.u===yo?' <span class="chip">tú</span>':''}</td><td>${esc(c.u)}</td><td><span class="chip ${(ROL_INFO[c.rol]||[''])[0]}">${esc(c.rol)}</span></td><td>${esc(PAIS_TXT[c.pais]||c.pais)}</td><td>${c.activo?'<span class="chip green">Activa</span>':'<span class="chip red">Desactivada</span>'}</td><td><div class="acts"><button class="btn btn-ghost btn-sm" data-a="cuenta-form" data-u="${esc(c.u)}">${ic('edit')} Editar</button>${c.u===yo?'':`<button class="btn ${c.activo?'btn-ghost':'btn-primary'} btn-sm" data-a="cuenta-estado" data-u="${esc(c.u)}">${c.activo?'Desactivar':'Activar'}</button><button class="iconbtn" title="Eliminar cuenta" data-a="cuenta-del" data-u="${esc(c.u)}">${ic('trash')}</button>`}</div></td></tr>`).join('')}</tbody></table></div>
     <div style="padding:12px 16px;border-top:1px solid var(--line)" class="sub"><b>Tipos de cuenta:</b> ${Object.entries(ROL_INFO).map(([k,v])=>`<span class="chip ${v[0]}">${k}</span> ${v[1]}`).join(' &nbsp; ')}</div></div>`;
 }
 function CuentaForm(){
@@ -3367,6 +3367,7 @@ function act(a,d,el,ev){
     case 'pj-form': S.modal={type:'pj-form',id:d.id}; renderModal(); break;
     case 'cuenta-form': S.modal={type:'cuenta-form',u:d.u||''}; renderModal(); break;
     case 'cuenta-estado': { const c=(S.cuentas||[]).find(x=>x.u===d.u); if(!c) break; const nuevo=!c.activo; if(!nuevo&&!confirm('¿Desactivar la cuenta de '+c.nombre+'? No podrá ingresar y su sesión se cerrará.')) break; api('cuenta_guardar',{u:c.u,activo:nuevo,soloEstado:true}).then(()=>{ c.activo=nuevo; S.engs=null; render(); toast(nuevo?'Cuenta activada':'Cuenta desactivada'); }).catch(e=>toast(e.message)); break; }
+    case 'cuenta-del': { const c=(S.cuentas||[]).find(x=>x.u===d.u); if(!c) break; if(!confirm('¿Eliminar la cuenta de '+c.nombre+' ('+c.u+')? No podrá volver a ingresar. Esta acción no se puede deshacer.')) break; api('cuenta_eliminar',{u:c.u}).then(()=>{ S.cuentas=S.cuentas.filter(x=>x.u!==c.u); S.engs=null; render(); toast('Cuenta eliminada'); }).catch(e=>toast(e.message)); break; }
     case 'tarea-form': engLoad(); S.modal={type:'tarea-form',id:d.id}; renderModal(); break;
     case 'tarea-ok': { const t=tareaBy(d.id); if(t){ if(t.estado==='Hecha'){ t.estado='Pendiente'; delete t.hechaT; } else { t.estado='Hecha'; t.hechaT=today(); t.hechaPor=(S.user&&S.user.nombre)||''; } saveCol('tareas'); render(); toast(t.estado==='Hecha'?'Pendiente marcado como hecho':'Pendiente reabierto'); } break; }
     case 'tarea-del': { const t=tareaBy(d.id); if(t) confirmDel('Eliminar pendiente',`¿Eliminar <b>${esc(t.titulo)}</b>?`,()=>{ DB.tareas=DB.tareas.filter(x=>x.id!==d.id); saveCol('tareas'); S.modal=null; render(); toast('Pendiente eliminado'); }); break; }
@@ -4240,7 +4241,7 @@ function doPost(e) {
   if (!P.getProperty('PLATFORM_KEY') || b.key !== P.getProperty('PLATFORM_KEY')) return out_({ ok: false, error: 'Clave del conector incorrecta' });
 
   // Acciones del panel interno: requieren sesión de administrador
-  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista', 'cuentas_lista', 'cuenta_guardar'];
+  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista', 'cuentas_lista', 'cuenta_guardar', 'cuenta_eliminar'];
   if (ADMIN.indexOf(b.action) >= 0 && !sesion_(b.token)) return out_({ ok: false, error: 'Sesión vencida: vuelve a ingresar al panel', auth: true });
   var PA = ADMIN.indexOf(b.action) >= 0 ? paisSesion_(b) : '';   // país con el que trabaja esta sesión (PE o CL)
   if (b.action === 'upload') return out_(subir_(b));
@@ -4391,6 +4392,7 @@ function doPost(e) {
         return out_({ ok: true, tickets: (d.tickets || []).filter(function (x) { return pais_(x, d) === PA && (!esTec_(stT) || esMio_(x, stT)); }).slice(0, 150).map(function (t) { return { id: t.id, cliente: t.cliente || t.institucion, estado: t.estado, prioridad: t.prioridad, fecha: t.fecha, hora: t.hora, sintoma: String(t.sintoma || '').slice(0, 140), ing: t.ing, ingU: t.ingU, fase: t.fase, origen: t.origen, resueltoPor: t.resueltoPor }; }) });
       case 'cuentas_lista': return out_(cuentasLista_(b));
       case 'cuenta_guardar': return out_(cuentaGuardar_(b));
+      case 'cuenta_eliminar': return out_(cuentaEliminar_(b));
       case 'staff_lista':
         return out_({ ok: true, staff: staff_().filter(function (x) { var sp = paisStaff_(x); return x.activo !== false && (sp === 'ALL' || sp === PA); }).map(function (x) { return { u: x.u, nombre: x.nombre, rol: x.rol }; }) });
       case 'ticket_ia': {
@@ -4500,7 +4502,8 @@ function semillaStaff_(l) {
   var base = [{ u: 'lburgos', p: 'galenica2026', nombre: 'L. Burgos', rol: 'Técnico', pais: 'PE' },
               { u: 'galperu', p: 'galenica2026', nombre: 'Galénica Perú', rol: 'Supervisor', pais: 'PE' },
               { u: 'galchile', p: 'galenica2026', nombre: 'Galénica Chile', rol: 'Supervisor', pais: 'CL' }];
-  base.forEach(function (b) { if (!l.some(function (x) { return x.u === b.u; })) l.push(b); });
+  var borr = []; try { borr = JSON.parse(P.getProperty('STAFF_BORRADOS') || '[]'); } catch (e) {}
+  base.forEach(function (b) { if (borr.indexOf(b.u) < 0 && !l.some(function (x) { return x.u === b.u; })) l.push(b); });
   return l;
 }
 /* País de cada usuario del panel: ALL = general (elige Perú o Chile), PE, CL. Sin dato: jmunoz = general, el resto Perú. */
@@ -4571,6 +4574,7 @@ function cuentaGuardar_(b) {
     if (!ex) {
       if (!p) return { ok: false, error: 'Asigna una contraseña (mínimo 6 caracteres)' };
       lista.push({ u: u, p: p, nombre: nombre, rol: rol, pais: pais, activo: activo });
+      try { var bo = JSON.parse(P.getProperty('STAFF_BORRADOS') || '[]').filter(function (x) { return x !== u; }); P.setProperty('STAFF_BORRADOS', JSON.stringify(bo)); } catch (e) {}
     } else {
       if (ex.u === me.u && (!activo || rol !== 'Administrador')) return { ok: false, error: 'No puedes desactivarte ni quitarte tu propio rol de administrador' };
       ex.nombre = nombre; ex.rol = rol; ex.pais = pais; ex.activo = activo; if (p) ex.p = p;
@@ -4578,6 +4582,21 @@ function cuentaGuardar_(b) {
   }
   if (!lista.some(function (x) { return x.rol === 'Administrador' && x.activo !== false; })) return { ok: false, error: 'Debe quedar al menos un administrador activo' };
   P.setProperty('ADMIN_USERS', JSON.stringify(lista));
+  return { ok: true };
+}
+function cuentaEliminar_(b) {
+  var me = staffSes_(b); if (!me || me.rol !== 'Administrador') return { ok: false, error: 'Solo el administrador gestiona las cuentas' };
+  var pm = paisStaff_(me), lista = staff_(), u = String(b.u || '').trim().toLowerCase();
+  var ex = lista.filter(function (x) { return x.u === u; })[0];
+  if (!ex) return { ok: false, error: 'Cuenta no encontrada' };
+  if (ex.u === me.u) return { ok: false, error: 'No puedes eliminar tu propia cuenta' };
+  if (pm !== 'ALL' && paisStaff_(ex) !== pm) return { ok: false, error: 'No puedes eliminar una cuenta de otro país' };
+  var resto = lista.filter(function (x) { return x.u !== u; });
+  if (!resto.some(function (x) { return x.rol === 'Administrador' && x.activo !== false; })) return { ok: false, error: 'Debe quedar al menos un administrador activo' };
+  var borr = []; try { borr = JSON.parse(P.getProperty('STAFF_BORRADOS') || '[]'); } catch (e) {}
+  if (borr.indexOf(u) < 0) borr.push(u);
+  P.setProperty('STAFF_BORRADOS', JSON.stringify(borr));
+  P.setProperty('ADMIN_USERS', JSON.stringify(resto));
   return { ok: true };
 }
 
