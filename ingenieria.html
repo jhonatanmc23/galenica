@@ -1387,11 +1387,13 @@ const nowIso = () => { const n=limaNow(); return `${n.date}T${String(n.h).padSta
 const cliById = id => DB.clientes.find(c=>c.id===id) || {nombre:'—',activo:false};
 const sameName = (a,b) => norm(a).replace(/\s+/g,' ').trim()===norm(b).replace(/\s+/g,' ').trim();
 const invitacion = u => { const c=cliById(u.clienteId); return `Hola ${u.nombre}, ya tienes acceso al Centro de Entrenamiento IVD de Galénica (videos, manuales, insertos, certificados y asistente IA).\n\nPara ingresar escribe:\n• Nombre: ${u.nombre}\n• Código: ${u.codigo}\n\nInstitución registrada: ${c.nombre}.\nEl código es personal, no lo compartas. Emergencias técnicas: ${EMERG.tel}.`; };
-async function api(action,data={}){
+async function reauthApp(){ try{ const B=window.AndroidBridge; if(!B) return false; const c=String(B.getLogin()||'').split('\n'); if(c.length<2||!c[0]) return false;
+  const r=await fetch(S.conn.conector,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'admin_login',key:S.conn.clave,u:c[0],p:c[1]})}); const j=await r.json(); if(!j.ok||!j.token) return false; S.token=j.token; sessSave(); S.cloud=true; return true; }catch(e){ return false; } }
+async function api(action,data={},_re){
   const F=S.conn; if(!F.conector) throw new Error('Sin conector');
   let r; try{ r=await fetch(F.conector,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:F.clave,token:S.token||'',...(S.user&&S.user.pais==='ALL'?{pais:S.paisVista||'PE'}:{}),...data})}); }
   catch(e){ const er=new Error('Sin conexión a internet'); er.net=true; throw er; }
-  const j=await r.json(); if(j.auth){ S.cloud=false; toast('Tu sesión venció: vuelve a ingresar al panel'); } if(!j.ok && j.error) throw new Error(j.error); return j;
+  const j=await r.json(); if(j.auth&&!_re&&action!=='admin_login'&&window.AndroidBridge&&await reauthApp()) return api(action,data,1); if(j.auth){ S.cloud=false; toast('Tu sesión venció: vuelve a ingresar al panel'); } if(!j.ok && j.error) throw new Error(j.error); return j;
 }
 /* ---------- Modo sin internet: datos en el equipo + cola de envíos ---------- */
 const IDB={ db:null, open(){ return this.db||(this.db=new Promise((ok,ko)=>{ const q=indexedDB.open('gal_off_ing',1); q.onupgradeneeded=()=>{ q.result.createObjectStore('kv'); q.result.createObjectStore('cola',{keyPath:'qid'}); }; q.onsuccess=()=>ok(q.result); q.onerror=()=>ko(q.error); })); },
@@ -3288,7 +3290,7 @@ function act(a,d,el,ev){
     case 'notif-on': notifAsk(); break;
     case 'logout':
       if(S.user&&S.user.preview&&S.adminBack){ S.user=S.adminBack; S.adminBack=null; S.view='admin'; render(); toast('De vuelta al panel'); break; }
-      sessClear(); S.user=null; S.token=''; S.cloud=false; S.view='splash'; S.ai={eq:null,msgs:[],regIA:false}; S.modal=null; render(); break;
+      try{ window.AndroidBridge&&AndroidBridge.clear(); }catch(e){} sessClear(); S.user=null; S.token=''; S.cloud=false; S.view='splash'; S.ai={eq:null,msgs:[],regIA:false}; S.modal=null; render(); break;
     case 'ctab': S.ctab=d.tab; render(); window.scrollTo(0,0); if(d.tab==='tickets') tkPoll(); break;
     case 'dd-toggle': el.closest('.dd').classList.toggle('open'); break;
     case 'atab': S.atab=d.tab; S.navOpen=false; render(); window.scrollTo(0,0); break;
@@ -3491,7 +3493,7 @@ function submit(form,name){
       renderModal(); const b=$('#loginbox'); b&&b.classList.add('shake'); };
     if(S.conn.conector){
       { const bt=document.querySelector('form[data-form="login-admin"] button'); if(bt){ bt.disabled=true; bt.innerHTML='⏳ Ingresando… (puede tardar unos segundos)'; } }
-      api('admin_login',{u:v.u.trim(),p:String(v.p).trim(),conDatos:true}).then(j=>{ if(!j.ok) return bad(); S.token=j.token; okAdmin({u:v.u.trim().toLowerCase(),nombre:j.nombre,rol:j.rol,pais:j.pais||'PE'}); syncLoad(false,j.conDatos?{ok:true,version:j.version,pais:j.paisVista,data:j.data}:null); })
+      api('admin_login',{u:v.u.trim(),p:String(v.p).trim(),conDatos:true}).then(j=>{ if(!j.ok) return bad(); try{ window.AndroidBridge&&AndroidBridge.saveLogin(v.u.trim(),String(v.p).trim(),S.conn.conector,S.conn.clave); }catch(e){} S.token=j.token; okAdmin({u:v.u.trim().toLowerCase(),nombre:j.nombre,rol:j.rol,pais:j.pais||'PE'}); syncLoad(false,j.conDatos?{ok:true,version:j.version,pais:j.paisVista,data:j.data}:null); })
         .catch(e=>bad(/incorrect/i.test(e.message)?'':'No hay conexión con el servidor. Inténtalo en un momento.'));
       return;
     }
@@ -3805,7 +3807,7 @@ async function vigilar(){
   });
   const ab=list.filter(t=>t.estado!=='Cerrado'&&t.resueltoPor!=='IA').length, c=document.querySelector('.nav[data-tab="tickets"] .cnt'); if(c) c.textContent=ab;
 }
-function startWatch(){ clearInterval(_watch); _watch=setInterval(()=>{ if(S.view==='admin'&&!document.hidden&&navigator.onLine) vigilar(); },90000); setTimeout(vigilar,1500); }
+function startWatch(){ try{ window.AndroidBridge&&AndroidBridge.conn(S.conn.conector,S.conn.clave); }catch(e){} clearInterval(_watch); _watch=setInterval(()=>{ if(S.view==='admin'&&!document.hidden&&navigator.onLine) vigilar(); },90000); setTimeout(vigilar,1500); }
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&S.view==='admin'&&S.token&&navigator.onLine&&Date.now()-(S.lastVig||0)>20000) vigilar(); });
 const notifOn=()=>('Notification' in window)&&Notification.permission==='granted';
 async function notifAsk(){ audioCtx(); if(!('Notification' in window)){ toast('Este navegador no permite avisos del sistema; igual sonará y se mostrará en pantalla'); return; }
