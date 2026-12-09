@@ -3805,9 +3805,14 @@ function sessSave(){ try{ if(S.user&&S.token&&S.user.rol) localStorage.setItem(S
 function sesionVencida(){ sessClear(); S.user=null; S.token=''; S.cloud=false; S.view='splash'; S.modal=null; render(); S.loginTab='admin'; S.loginErr='Tu sesión venció por seguridad. Vuelve a ingresar (tu usuario ya está escrito).'; S.modal={type:'login'}; renderModal(); }
 function sessClear(){ try{ localStorage.removeItem(SESS_K); }catch(e){} clearInterval(_watch); _watch=null; S.known=null; S.asg=null; document.title=_title0; }
 const _title0=document.title; let _watch=null, _flash=null;
+function sessAuto(){
+  const B=window.AndroidBridge; if(!B||!S.conn.conector) return;
+  let c=[]; try{ c=String(B.getLogin()||'').split('\n'); }catch(e){} if(c.length<2||!c[0]) return;
+  api('admin_login',{u:c[0].trim(),p:c[1],conDatos:true}).then(j=>{ if(!j.ok) return; S.token=j.token; okAdmin({u:c[0].trim().toLowerCase(),nombre:j.nombre,rol:j.rol,pais:j.pais||'PE'}); syncLoad(false,j.conDatos?{ok:true,version:j.version,pais:j.paisVista,data:j.data}:null); }).catch(()=>{});
+}
 function sessRestore(){
   let j=null; try{ j=JSON.parse(localStorage.getItem(SESS_K)||'null'); }catch(e){}
-  if(!j||!j.user||!j.token||!S.conn.conector||Date.now()-j.t>7*864e5) return;
+  if(!j||!j.user||!j.token||!S.conn.conector||(!window.AndroidBridge&&Date.now()-j.t>7*864e5)){ sessAuto(); return; }
   S.token=j.token; S.user=j.user; S.paisVista=j.pv||'PE'; S.view='admin'; S.atab=S.user.rol==='Técnico'?(/Ingenier/.test(document.title)?'mis':'tickets'):(/Ingenier/.test(document.title)?'tickets':'resumen'); S.restored=true;
   IDB.get('cache').then(async c=>{ if(c&&c.dd&&c.u===S.user.u&&!S.cloud){ await colaCargar(); aplicarDD(c.dd); S.cloud=true; S.fromCache=true; if(S.view==='admin') render(); } });   // se ve al instante con los últimos datos
   api('ping').catch(e=>{ if(/vencid|Sesión|sesión/.test(e.message||'')){ sesionVencida(); } });
