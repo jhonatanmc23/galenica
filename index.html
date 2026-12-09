@@ -3060,7 +3060,7 @@ function ATickets(){ engLoad(); const TK=DB.tickets;
   ${l.map(t=>`<tr class="${cerrado(t)?'cl':'op'}"><td>${Est(t)}<div style="margin-top:6px"><span class="chip ${PRIO[t.prioridad]||''}" title="Prioridad">${esc(t.prioridad||'')}</span></div></td><td><b>${t.id}</b><div class="sub" style="font-size:12px">${fmtD(t.fecha)} · ${esc(t.origen||'')}</div></td><td>${Por(t)}</td>
     <td><b>${esc(t.cliente)}</b><div class="sub" style="font-size:12.5px">${esc(eqName(t.equipoId))}${t.usuario?` · ${esc(t.usuario)}`:''}</div>${t.contacto&&!cerrado(t)?`<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap"><a class="chip blue" style="text-decoration:none" href="tel:${esc(t.contacto.replace(/[^\d+]/g,''))}">📞 ${esc(t.contacto)}</a><a class="chip green" style="text-decoration:none" href="https://wa.me/51${esc(t.contacto.replace(/\D/g,'').slice(-9))}" target="_blank" rel="noopener">WhatsApp</a></div>`:''}</td>
     <td style="max-width:260px">${esc(t.sintoma||'')}${tkFotosVer(t)}</td><td>${t.diag?`<span class="chip violet">${esc(t.diag)}</span>`:'<span class="sub">—</span>'}${t.pasos?`<div class="sub" style="font-size:12px">${esc(t.pasos)}</div>`:''}</td>
-    <td><div class="acts">${porIA(t)?'':`<div>${AvisoChip(t)}</div>`}${porIA(t)?'':!cerrado(t)?`<button class="btn btn-ghost btn-sm" data-a="re-aviso" data-id="${t.id}">${ic('send')} Reenviar aviso</button><button class="btn btn-sm btn-teal" data-a="tk-close" data-id="${t.id}" title="Da por terminado el caso: sale de 'Mis casos' del ingeniero">${ic('check')} Cerrar caso</button>`:`<button class="btn btn-ghost btn-sm" data-a="tk-reopen" data-id="${t.id}">Reabrir</button><button class="btn btn-ghost btn-sm" data-a="tk-teach" data-id="${t.id}">${ic('brain')} Enseñar a la IA</button>`}</div></td></tr>`).join('')||`<tr><td colspan="7" class="empty">No hay tickets ${f==='abiertos'?'abiertos':f==='cerrados'?'cerrados':''} con este filtro.</td></tr>`}
+    <td><div class="acts">${porIA(t)?'':`<div>${AvisoChip(t)}</div>`}${porIA(t)?'':!cerrado(t)?`<button class="btn btn-ghost btn-sm" data-a="re-aviso" data-id="${t.id}">${ic('send')} Reenviar aviso</button><button class="btn btn-sm btn-teal" data-a="tk-close" data-id="${t.id}" title="Da por terminado el caso: sale de 'Mis casos' del ingeniero">${ic('check')} Cerrar caso</button>`:`<button class="btn btn-ghost btn-sm" data-a="tk-reopen" data-id="${t.id}">Reabrir</button><button class="btn btn-ghost btn-sm" data-a="tk-teach" data-id="${t.id}">${ic('brain')} Enseñar a la IA</button>`}${isAdmin()?`<button class="iconbtn" title="Eliminar ticket" data-a="tk-del" data-id="${t.id}">${ic('trash')}</button>`:''}</div></td></tr>`).join('')||`<tr><td colspan="7" class="empty">No hay tickets ${f==='abiertos'?'abiertos':f==='cerrados'?'cerrados':''} con este filtro.</td></tr>`}
   </tbody></table></div>`;
 }
 /* =========================================================================
@@ -3368,6 +3368,8 @@ function act(a,d,el,ev){
     case 'cuenta-form': S.modal={type:'cuenta-form',u:d.u||''}; renderModal(); break;
     case 'cuenta-estado': { const c=(S.cuentas||[]).find(x=>x.u===d.u); if(!c) break; const nuevo=!c.activo; if(!nuevo&&!confirm('¿Desactivar la cuenta de '+c.nombre+'? No podrá ingresar y su sesión se cerrará.')) break; api('cuenta_guardar',{u:c.u,activo:nuevo,soloEstado:true}).then(()=>{ c.activo=nuevo; S.engs=null; render(); toast(nuevo?'Cuenta activada':'Cuenta desactivada'); }).catch(e=>toast(e.message)); break; }
     case 'cuenta-del': { const c=(S.cuentas||[]).find(x=>x.u===d.u); if(!c) break; if(!confirm('¿Eliminar la cuenta de '+c.nombre+' ('+c.u+')? No podrá volver a ingresar. Esta acción no se puede deshacer.')) break; api('cuenta_eliminar',{u:c.u}).then(()=>{ S.cuentas=S.cuentas.filter(x=>x.u!==c.u); S.engs=null; render(); toast('Cuenta eliminada'); }).catch(e=>toast(e.message)); break; }
+    case 'tk-del': { const t=DB.tickets.find(x=>x.id===d.id); if(!t||!isAdmin()) break; if(!confirm('¿Eliminar el ticket '+t.id+' ('+(t.cliente||'')+')? Se borra para todos y no se puede deshacer.')) break; (S.cloud?api('tk_eliminar',{id:t.id}):Promise.resolve()).then(()=>{ DB.tickets=DB.tickets.filter(x=>x.id!==t.id); render(); toast('Ticket eliminado'); }).catch(e=>toast(e.message)); break; }
+    case 'ot-del': { const o=DB.ots.find(x=>x.id===d.id); if(!o||!isAdmin()) break; if(!confirm('¿Eliminar la orden de trabajo '+o.id+' ('+(o.cliente||'')+')? Se borra para todos y no se puede deshacer.')) break; (S.cloud?api('ot_eliminar',{id:o.id}):Promise.resolve()).then(()=>{ DB.ots=DB.ots.filter(x=>x.id!==o.id); render(); toast('Orden de trabajo eliminada'); }).catch(e=>toast(e.message)); break; }
     case 'tarea-form': engLoad(); S.modal={type:'tarea-form',id:d.id}; renderModal(); break;
     case 'tarea-ok': { const t=tareaBy(d.id); if(t){ if(t.estado==='Hecha'){ t.estado='Pendiente'; delete t.hechaT; } else { t.estado='Hecha'; t.hechaT=today(); t.hechaPor=(S.user&&S.user.nombre)||''; } saveCol('tareas'); render(); toast(t.estado==='Hecha'?'Pendiente marcado como hecho':'Pendiente reabierto'); } break; }
     case 'tarea-del': { const t=tareaBy(d.id); if(t) confirmDel('Eliminar pendiente',`¿Eliminar <b>${esc(t.titulo)}</b>?`,()=>{ DB.tareas=DB.tareas.filter(x=>x.id!==d.id); saveCol('tareas'); S.modal=null; render(); toast('Pendiente eliminado'); }); break; }
@@ -3888,7 +3890,7 @@ function AMis(){
   ${done.length?`<h2 class="t" style="margin:18px 0 8px">Mis últimas Órdenes de Trabajo</h2><div class="card tbl-wrap">${otTabla(done)}</div>`:''}`;
 }
 function otTabla(l){
-  return `<table class="tb"><thead><tr><th>OT</th><th>Fecha</th><th>Cliente / Equipo</th><th>Tipo</th><th>Ingeniero</th><th>Estado final</th><th></th></tr></thead><tbody>${l.map(o=>`<tr><td><b>${esc(o.id)}</b><div class="sub" style="font-size:12px">${esc(o.tid||'Sin ticket')}</div></td><td>${fmtD(o.fecha)}</td><td><b>${esc(o.cliente)}</b><div class="sub" style="font-size:12.5px">${esc(eqName(o.equipoId))}${o.serie?' · '+esc(o.serie):''}</div></td><td>${esc(o.tipo)}${o.remoto?' <span class="chip violet">Remoto</span>':''}</td><td>${esc(o.ing||'')}</td><td><span class="chip ${o.estadoFin==='Operativo'?'green':o.estadoFin==='Fuera de servicio'?'red':'amber'}">${esc(o.estadoFin)}</span></td><td>${o.pdf?`<a class="btn btn-ghost btn-sm" href="${esc(o.pdf)}" target="_blank" rel="noopener">${ic('pdf')} PDF</a>`:''}</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="tb"><thead><tr><th>OT</th><th>Fecha</th><th>Cliente / Equipo</th><th>Tipo</th><th>Ingeniero</th><th>Estado final</th><th></th></tr></thead><tbody>${l.map(o=>`<tr><td><b>${esc(o.id)}</b><div class="sub" style="font-size:12px">${esc(o.tid||'Sin ticket')}</div></td><td>${fmtD(o.fecha)}</td><td><b>${esc(o.cliente)}</b><div class="sub" style="font-size:12.5px">${esc(eqName(o.equipoId))}${o.serie?' · '+esc(o.serie):''}</div></td><td>${esc(o.tipo)}${o.remoto?' <span class="chip violet">Remoto</span>':''}</td><td>${esc(o.ing||'')}</td><td><span class="chip ${o.estadoFin==='Operativo'?'green':o.estadoFin==='Fuera de servicio'?'red':'amber'}">${esc(o.estadoFin)}</span></td><td>${o.pdf?`<a class="btn btn-ghost btn-sm" href="${esc(o.pdf)}" target="_blank" rel="noopener">${ic('pdf')} PDF</a>`:''}${isAdmin()?`<button class="iconbtn" title="Eliminar OT" data-a="ot-del" data-id="${esc(o.id)}">${ic('trash')}</button>`:''}</td></tr>`).join('')}</tbody></table>`;
 }
 
 /* ---------- Check list de Mantenimiento Preventivo (cargado por el administrador por equipo) ---------- */
@@ -4241,7 +4243,7 @@ function doPost(e) {
   if (!P.getProperty('PLATFORM_KEY') || b.key !== P.getProperty('PLATFORM_KEY')) return out_({ ok: false, error: 'Clave del conector incorrecta' });
 
   // Acciones del panel interno: requieren sesión de administrador
-  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista', 'cuentas_lista', 'cuenta_guardar', 'cuenta_eliminar'];
+  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista', 'cuentas_lista', 'cuenta_guardar', 'cuenta_eliminar', 'tk_eliminar', 'ot_eliminar'];
   if (ADMIN.indexOf(b.action) >= 0 && !sesion_(b.token)) return out_({ ok: false, error: 'Sesión vencida: vuelve a ingresar al panel', auth: true });
   var PA = ADMIN.indexOf(b.action) >= 0 ? paisSesion_(b) : '';   // país con el que trabaja esta sesión (PE o CL)
   if (b.action === 'upload') return out_(subir_(b));
@@ -4393,6 +4395,14 @@ function doPost(e) {
       case 'cuentas_lista': return out_(cuentasLista_(b));
       case 'cuenta_guardar': return out_(cuentaGuardar_(b));
       case 'cuenta_eliminar': return out_(cuentaEliminar_(b));
+      case 'tk_eliminar': case 'ot_eliminar': {
+        // Solo el Administrador elimina tickets u órdenes de trabajo (del país de su sesión)
+        var meE = staffSes_(b); if (!meE || meE.rol !== 'Administrador') return out_({ ok: false, error: 'Solo el administrador puede eliminar' });
+        var colE = b.action === 'tk_eliminar' ? 'tickets' : 'ots', antes = (d[colE] || []).length;
+        d[colE] = (d[colE] || []).filter(function (x) { return !(x.id === b.id && pais_(x, d) === PA); });
+        if (d[colE].length === antes) return out_({ ok: false, error: 'No encontrado' });
+        save_(d); return out_({ ok: true });
+      }
       case 'staff_lista':
         return out_({ ok: true, staff: staff_().filter(function (x) { var sp = paisStaff_(x); return x.activo !== false && (sp === 'ALL' || sp === PA); }).map(function (x) { return { u: x.u, nombre: x.nombre, rol: x.rol }; }) });
       case 'ticket_ia': {
