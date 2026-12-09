@@ -1395,7 +1395,7 @@ async function api(action,data={},_re){
   const F=S.conn; if(!F.conector) throw new Error('Sin conector');
   let r; try{ r=await fetch(F.conector,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:F.clave,token:S.token||'',...(S.user&&S.user.pais==='ALL'?{pais:S.paisVista||'PE'}:{}),...data})}); }
   catch(e){ const er=new Error('Sin conexión a internet'); er.net=true; throw er; }
-  const j=await r.json(); if(j.auth&&!_re&&action!=='admin_login'&&window.AndroidBridge&&await reauthApp()) return api(action,data,1); if(j.auth){ S.cloud=false; toast('Tu sesión venció: vuelve a ingresar al panel'); } if(!j.ok && j.error) throw new Error(j.error); return j;
+  const j=await r.json(); if(j.auth&&!_re&&action!=='admin_login'&&window.AndroidBridge&&await reauthApp()) return api(action,data,1); if(j.auth){ if(S.view==='admin'&&S.user) sesionVencida(); else { S.cloud=false; toast('Tu sesión venció: vuelve a ingresar al panel'); } } if(!j.ok && j.error) throw new Error(j.error); return j;
 }
 /* ---------- Modo sin internet: datos en el equipo + cola de envíos ---------- */
 const IDB={ db:null, open(){ return this.db||(this.db=new Promise((ok,ko)=>{ const q=indexedDB.open('gal_off',1); q.onupgradeneeded=()=>{ q.result.createObjectStore('kv'); q.result.createObjectStore('cola',{keyPath:'qid'}); }; q.onsuccess=()=>ok(q.result); q.onerror=()=>ko(q.error); })); },
@@ -3802,6 +3802,7 @@ async function engRefresh(){
 /* ---------- Sesión persistente y avisos de casos nuevos (personal) ---------- */
 const SESS_K='gal_staff_sess';
 function sessSave(){ try{ if(S.user&&S.token&&S.user.rol) localStorage.setItem(SESS_K,JSON.stringify({user:S.user,token:S.token,pv:S.paisVista||'PE',t:Date.now()})); }catch(e){} }
+function sesionVencida(){ sessClear(); S.user=null; S.token=''; S.cloud=false; S.view='splash'; S.modal=null; render(); S.loginTab='admin'; S.loginErr='Tu sesión venció por seguridad. Vuelve a ingresar (tu usuario ya está escrito).'; S.modal={type:'login'}; renderModal(); }
 function sessClear(){ try{ localStorage.removeItem(SESS_K); }catch(e){} clearInterval(_watch); _watch=null; S.known=null; S.asg=null; document.title=_title0; }
 const _title0=document.title; let _watch=null, _flash=null;
 function sessRestore(){
@@ -3809,7 +3810,7 @@ function sessRestore(){
   if(!j||!j.user||!j.token||!S.conn.conector||Date.now()-j.t>7*864e5) return;
   S.token=j.token; S.user=j.user; S.paisVista=j.pv||'PE'; S.view='admin'; S.atab=S.user.rol==='Técnico'?(/Ingenier/.test(document.title)?'mis':'tickets'):(/Ingenier/.test(document.title)?'tickets':'resumen'); S.restored=true;
   IDB.get('cache').then(async c=>{ if(c&&c.dd&&c.u===S.user.u&&!S.cloud){ await colaCargar(); aplicarDD(c.dd); S.cloud=true; S.fromCache=true; if(S.view==='admin') render(); } });   // se ve al instante con los últimos datos
-  api('ping').catch(e=>{ if(/vencid|Sesión|sesión/.test(e.message||'')){ sessClear(); S.user=null; S.token=''; S.view='splash'; render(); toast('Tu sesión venció: ingresa de nuevo'); } });
+  api('ping').catch(e=>{ if(/vencid|Sesión|sesión/.test(e.message||'')){ sesionVencida(); } });
   syncLoad().then(()=>{ startWatch(); if(S.cloud&&!S.off) toast('Sesión restaurada · '+S.user.nombre); });
 }
 function pitido(){ try{ const c=audioCtx(); if(!c) return; [880,1175].forEach((f,i)=>{ const o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.value=f; g.gain.setValueAtTime(.0001,c.currentTime+i*.18); g.gain.exponentialRampToValueAtTime(.25,c.currentTime+i*.18+.02); g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+i*.18+.3); o.connect(g); g.connect(c.destination); o.start(c.currentTime+i*.18); o.stop(c.currentTime+i*.18+.32); }); }catch(e){} }
@@ -3823,7 +3824,7 @@ async function vigilar(){
   if(!(S.token&&S.user&&S.user.rol&&S.conn.conector)) return;
   S.lastVig=Date.now();
   let list=null;
-  try{ const j=await api('tk_lista'); list=j.tickets; }catch(e){ if(/vencid|Sesión|sesión/.test(e.message||'')){ sessClear(); S.user=null; S.token=''; S.view='splash'; render(); toast('Tu sesión venció: ingresa de nuevo'); return; } if(/desconoc|acci/i.test(e.message||'')){ try{ const j=await api('load'); list=(j.data&&j.data.tickets)||null; }catch(e2){} } }
+  try{ const j=await api('tk_lista'); list=j.tickets; }catch(e){ if(/vencid|Sesión|sesión/.test(e.message||'')){ sesionVencida(); return; } if(/desconoc|acci/i.test(e.message||'')){ try{ const j=await api('load'); list=(j.data&&j.data.tickets)||null; }catch(e2){} } }
   if(!Array.isArray(list)) return;
   const me=S.user.u, mine=t=>t.ingU===me||(t.ing&&S.user.nombre&&norm(t.ing)===norm(S.user.nombre)), ia=t=>t.resueltoPor==='IA'||t.estado==='Cerrado';
   if(!S.known){ S.known=new Set(list.map(t=>t.id)); S.asg=Object.fromEntries(list.map(t=>[t.id,t.ingU||t.ing||''])); return; }
@@ -4272,7 +4273,7 @@ function doPost(e) {
   if (!P.getProperty('PLATFORM_KEY') || b.key !== P.getProperty('PLATFORM_KEY')) return out_({ ok: false, error: 'Clave del conector incorrecta' });
 
   // Acciones del panel interno: requieren sesión de administrador
-  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista', 'cuentas_lista', 'cuenta_guardar', 'cuenta_eliminar', 'tk_eliminar', 'ot_eliminar'];
+  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista', 'cuentas_lista', 'cuenta_guardar', 'cuenta_eliminar', 'tk_eliminar', 'ot_eliminar', 'bitacora_lista', 'clave_cambiar'];
   if (ADMIN.indexOf(b.action) >= 0 && !sesion_(b.token)) return out_({ ok: false, error: 'Sesión vencida: vuelve a ingresar al panel', auth: true });
   var PA = ADMIN.indexOf(b.action) >= 0 ? paisSesion_(b) : '';   // país con el que trabaja esta sesión (PE o CL)
   if (b.action === 'upload') return out_(subir_(b));
@@ -4292,11 +4293,11 @@ function doPost(e) {
         if (st.activo === false) return out_({ ok: false, error: 'Tu cuenta está desactivada. Habla con el administrador.' });
         asegurarRecordatorio_();
         var tok = Utilities.getUuid(); CacheService.getScriptCache().put('ses_' + tok, st.u, 21600);
-        var psL = paisStaff_(st), paL = psL === 'ALL' ? (b.pais === 'CL' ? 'CL' : 'PE') : (psL === 'CL' ? 'CL' : 'PE'), res = { ok: true, token: tok, nombre: st.nombre, rol: st.rol, pais: psL };
+        var psL = paisStaff_(st), paL = psL === 'ALL' ? (b.pais === 'CL' ? 'CL' : 'PE') : (psL === 'CL' ? 'CL' : 'PE'), res = { ok: true, token: tok, nombre: st.nombre, rol: st.rol, pais: psL, cambiar: st.cambiar === true || CLAVES_INI_.indexOf(st.p) >= 0 };
         if (b.conDatos) {   // una sola llamada: ingreso + datos (ahorra una espera)
           var vdl = file_() ? vista_(d, paL) : null;
           if (vdl && esTec_(st)) { vdl.tickets = (vdl.tickets || []).filter(function (x) { return esMio_(x, st); }); vdl.ots = (vdl.ots || []).filter(function (x) { return esMio_(x, st); }); }
-          res.data = vdl; res.version = 20; res.paisVista = paL; res.conDatos = true;
+          res.data = vdl; res.version = 21; res.paisVista = paL; res.conDatos = true;
         }
         return out_(res);
       }
@@ -4305,11 +4306,11 @@ function doPost(e) {
         // Sin ingresar no se entrega nada: el contenido se recibe al iniciar sesión (según la institución del usuario)
         return out_({ ok: true, data: {} });
       case 'ping':
-        return out_({ ok: true, version: 20, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
+        return out_({ ok: true, version: 21, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
       case 'load':
         var vd = file_() ? vista_(d, PA) : null, stL = staffSes_(b);
         if (vd && esTec_(stL)) { vd.tickets = (vd.tickets || []).filter(function (x) { return esMio_(x, stL); }); vd.ots = (vd.ots || []).filter(function (x) { return esMio_(x, stL); }); }
-        return out_({ ok: true, version: 20, pais: PA, data: vd });
+        return out_({ ok: true, version: 21, pais: PA, data: vd });
       case 'save_clientes':
         d.clientes = mezcla_(d, 'clientes', b.clientes, PA); if (b.usuarios) d.usuarios = mezcla_(d, 'usuarios', b.usuarios, PA); save_(d); return out_({ ok: true });
       case 'login': {
@@ -4422,6 +4423,8 @@ function doPost(e) {
         var stT = staffSes_(b);
         return out_({ ok: true, tickets: (d.tickets || []).filter(function (x) { return pais_(x, d) === PA && (!esTec_(stT) || esMio_(x, stT)); }).slice(0, 150).map(function (t) { return { id: t.id, cliente: t.cliente || t.institucion, estado: t.estado, prioridad: t.prioridad, fecha: t.fecha, hora: t.hora, sintoma: String(t.sintoma || '').slice(0, 140), ing: t.ing, ingU: t.ingU, fase: t.fase, origen: t.origen, resueltoPor: t.resueltoPor }; }) });
       case 'cuentas_lista': return out_(cuentasLista_(b));
+      case 'bitacora_lista': return out_(bitacoraLista_(b));
+      case 'clave_cambiar': return out_(claveCambiar_(b));
       case 'cuenta_guardar': return out_(cuentaGuardar_(b));
       case 'cuenta_eliminar': return out_(cuentaEliminar_(b));
       case 'tk_eliminar': case 'ot_eliminar': {
@@ -4430,6 +4433,7 @@ function doPost(e) {
         var colE = b.action === 'tk_eliminar' ? 'tickets' : 'ots', antes = (d[colE] || []).length;
         d[colE] = (d[colE] || []).filter(function (x) { return !(x.id === b.id && pais_(x, d) === PA); });
         if (d[colE].length === antes) return out_({ ok: false, error: 'No encontrado' });
+        bita_(meE, 'Eliminó ' + (b.action === 'tk_eliminar' ? 'el ticket ' : 'la OT ') + String(b.id || '').slice(0, 20));
         save_(d); return out_({ ok: true });
       }
       case 'staff_lista':
@@ -4605,6 +4609,7 @@ function cuentaGuardar_(b) {
     if (!ex) return { ok: false, error: 'Cuenta no encontrada' };
     if (ex.u === me.u && b.activo === false) return { ok: false, error: 'No puedes desactivar tu propia cuenta' };
     ex.activo = b.activo !== false;
+    bita_(me, (ex.activo ? 'Activó' : 'Desactivó') + ' la cuenta ' + u);
   } else {
     var nombre = String(b.nombre || '').trim().replace(/\s+/g, ' ').slice(0, 80); if (!nombre) return { ok: false, error: 'Escribe el nombre' };
     var rol = ROLES_.indexOf(b.rol) >= 0 ? b.rol : 'Técnico', pais = ['ALL', 'PE', 'CL'].indexOf(b.pais) >= 0 ? b.pais : 'PE', activo = b.activo !== false, p = String(b.p || '').trim();
@@ -4612,11 +4617,13 @@ function cuentaGuardar_(b) {
     if (p && p.length < 6) return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres' };
     if (!ex) {
       if (!p) return { ok: false, error: 'Asigna una contraseña (mínimo 6 caracteres)' };
-      lista.push({ u: u, p: p, nombre: nombre, rol: rol, pais: pais, activo: activo });
+      lista.push({ u: u, p: p, nombre: nombre, rol: rol, pais: pais, activo: activo, cambiar: true });
+      bita_(me, 'Creó la cuenta ' + u + ' (' + rol + ')');
       try { var bo = JSON.parse(P.getProperty('STAFF_BORRADOS') || '[]').filter(function (x) { return x !== u; }); P.setProperty('STAFF_BORRADOS', JSON.stringify(bo)); } catch (e) {}
     } else {
       if (ex.u === me.u && (!activo || rol !== 'Administrador')) return { ok: false, error: 'No puedes desactivarte ni quitarte tu propio rol de administrador' };
-      ex.nombre = nombre; ex.rol = rol; ex.pais = pais; ex.activo = activo; if (p) ex.p = p;
+      ex.nombre = nombre; ex.rol = rol; ex.pais = pais; ex.activo = activo; if (p) { ex.p = p; ex.cambiar = true; }
+      bita_(me, 'Editó la cuenta ' + u + (p ? ' (nueva clave)' : '') + ' · ' + rol + (activo ? '' : ' · desactivada'));
     }
   }
   if (!lista.some(function (x) { return x.rol === 'Administrador' && x.activo !== false; })) return { ok: false, error: 'Debe quedar al menos un administrador activo' };
@@ -4636,6 +4643,7 @@ function cuentaEliminar_(b) {
   if (borr.indexOf(u) < 0) borr.push(u);
   P.setProperty('STAFF_BORRADOS', JSON.stringify(borr));
   P.setProperty('ADMIN_USERS', JSON.stringify(resto));
+  bita_(me, 'Eliminó la cuenta ' + u);
   return { ok: true };
 }
 
@@ -4919,6 +4927,32 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 /* Ejecuta esta función una vez desde el editor para autorizar Drive y los avisos. */
 function autorizar() { DriveApp.getRootFolder(); UrlFetchApp.fetch('https://www.google.com'); MailApp.getRemainingDailyQuota(); Logger.log('Autorizado ✓'); }
 
+/* ---------- Bitácora (últimas 50 acciones de administración) y cambio de clave propio ---------- */
+var CLAVES_INI_ = ['galenica2026', 'peru2026', 'chile2026', 'ivd2026', 'ivd2026cl'];
+function bita_(me, accion) {
+  try {
+    var l = JSON.parse(P.getProperty('BITACORA') || '[]');
+    l.unshift({ f: Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm'), u: me ? me.u : '?', a: String(accion).slice(0, 110), p: me ? paisStaff_(me) : '' });
+    P.setProperty('BITACORA', JSON.stringify(l.slice(0, 50)));
+  } catch (e) {}
+}
+function bitacoraLista_(b) {
+  var me = staffSes_(b); if (!me || me.rol !== 'Administrador') return { ok: false, error: 'Solo el administrador ve la bitácora' };
+  var pm = paisStaff_(me), l = [];
+  try { l = JSON.parse(P.getProperty('BITACORA') || '[]'); } catch (e) {}
+  return { ok: true, bitacora: l.filter(function (x) { return pm === 'ALL' || x.p === pm || x.p === 'ALL'; }).map(function (x) { return { f: x.f, u: x.u, a: x.a }; }) };
+}
+function claveCambiar_(b) {
+  var me = staffSes_(b); if (!me) return { ok: false, error: 'Sesión vencida' };
+  var act = String(b.actual || ''), nue = String(b.nueva || '').trim();
+  if (me.p !== act) return { ok: false, error: 'La contraseña actual no es correcta' };
+  if (nue.length < 6) return { ok: false, error: 'La contraseña nueva debe tener al menos 6 caracteres' };
+  if (nue === act || CLAVES_INI_.indexOf(nue) >= 0) return { ok: false, error: 'Elige una contraseña distinta a la inicial' };
+  var lista = staff_(); lista.forEach(function (x) { if (x.u === me.u) { x.p = nue; x.cambiar = false; } });
+  P.setProperty('ADMIN_USERS', JSON.stringify(lista));
+  bita_(me, 'Cambió su propia contraseña');
+  return { ok: true };
+}
 </script>
 </body>
 </html>
