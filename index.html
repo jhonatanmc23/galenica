@@ -3514,7 +3514,7 @@ function submit(form,name){
       renderModal(); const b=$('#loginbox'); b&&b.classList.add('shake'); };
     if(S.conn.conector){
       { const bt=document.querySelector('form[data-form="login-admin"] button'); if(bt){ bt.disabled=true; bt.innerHTML='⏳ Ingresando… (puede tardar unos segundos)'; } }
-      api('admin_login',{u:v.u.trim(),p:String(v.p).trim(),conDatos:true}).then(j=>{ if(!j.ok) return bad(); try{ window.AndroidBridge&&AndroidBridge.saveLogin(v.u.trim(),String(v.p).trim(),S.conn.conector,S.conn.clave); }catch(e){} S.token=j.token; okAdmin({u:v.u.trim().toLowerCase(),nombre:j.nombre,rol:j.rol,pais:j.pais||'PE'}); try{ localStorage.setItem('gal_last_u',v.u.trim()); }catch(e){} if(j.cambiar) setTimeout(()=>{ S.modal={type:'clave',primera:true}; renderModal(); },1200); syncLoad(false,j.conDatos?{ok:true,version:j.version,pais:j.paisVista,data:j.data}:null); })
+      api('admin_login',{u:v.u.trim(),p:String(v.p).trim(),conDatos:true}).then(j=>{ if(!j.ok) return bad(); try{ window.AndroidBridge&&AndroidBridge.saveLogin(v.u.trim(),String(v.p).trim(),S.conn.conector,S.conn.clave); }catch(e){} S.token=j.token; okAdmin({u:v.u.trim().toLowerCase(),nombre:j.nombre,rol:j.rol,pais:j.pais||'PE'}); try{ localStorage.setItem('gal_last_u',v.u.trim()); }catch(e){} if(j.cambiar){ let ok=true; try{ const k='gal_clave_skip_'+v.u.trim().toLowerCase(); if(Date.now()<+(localStorage.getItem(k)||0)) ok=false; else localStorage.setItem(k,String(Date.now()+7*864e5)); }catch(e){} if(ok) setTimeout(()=>{ S.modal={type:'clave',primera:true}; renderModal(); },1200); } syncLoad(false,j.conDatos?{ok:true,version:j.version,pais:j.paisVista,data:j.data}:null); })
         .catch(e=>bad(/incorrect/i.test(e.message)?'':'No hay conexión con el servidor. Inténtalo en un momento.'));
       return;
     }
@@ -3820,6 +3820,16 @@ function avisar(titulo,cuerpo){
   S.nuevos=(S.nuevos||0)+1; clearInterval(_flash); let on=false; _flash=setInterval(()=>{ on=!on; document.title=on?`(${S.nuevos}) ${titulo}`:_title0; if(!document.hidden&&on===false&&S.nuevos&&Date.now()-(S.nuevoT||0)>15000){ clearInterval(_flash); document.title=_title0; S.nuevos=0; } },1200); S.nuevoT=Date.now();
   const b=document.getElementById('refts'); if(b) b.innerHTML='<b style="color:#d14545">Hay casos nuevos — pulsa Actualizar</b>';
 }
+async function refrescarDatos(){
+  if(!(S.view==='admin'&&S.token&&S.user&&S.cloud&&navigator.onLine)||S.modal||document.hidden) return;
+  const ae=document.activeElement; if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  S.lastRef=Date.now();
+  try{ const j=await api('load'), dd=j.data||{};
+    if(Array.isArray(dd.tickets)) DB.tickets=dd.tickets; if(Array.isArray(dd.ots)) DB.ots=dd.ots; if(Array.isArray(dd.tareas)) DB.tareas=dd.tareas; if(dd.firmas) DB.firmas=dd.firmas; S.lastSync=new Date();
+    if(S.modal) return; const v=document.getElementById('acv'); if(v&&ATABS[S.atab]) v.innerHTML=ATABS[S.atab]();
+    const n=DB.tickets.filter(t=>t.estado!=='Cerrado').length, c=document.querySelector('.nav[data-tab="tickets"] .cnt'); if(c) c.textContent=n;
+  }catch(e){ if(/vencid|Sesión|sesión/.test(e.message||'')) sesionVencida(); }
+}
 async function vigilar(){
   if(!(S.token&&S.user&&S.user.rol&&S.conn.conector)) return;
   S.lastVig=Date.now();
@@ -3828,15 +3838,17 @@ async function vigilar(){
   if(!Array.isArray(list)) return;
   const me=S.user.u, mine=t=>t.ingU===me||(t.ing&&S.user.nombre&&norm(t.ing)===norm(S.user.nombre)), ia=t=>t.resueltoPor==='IA'||t.estado==='Cerrado';
   if(!S.known){ S.known=new Set(list.map(t=>t.id)); S.asg=Object.fromEntries(list.map(t=>[t.id,t.ingU||t.ing||''])); return; }
+  let cambio=false;
   list.forEach(t=>{
-    if(!S.known.has(t.id)){ S.known.add(t.id); if(!ia(t)) avisar('Nuevo caso '+t.id,[t.cliente,t.prioridad&&('Prioridad '+t.prioridad),(t.sintoma||'').slice(0,70)].filter(Boolean).join(' · ')); }
-    const prev=S.asg[t.id]||''; const now=t.ingU||t.ing||''; if(prev!==now){ S.asg[t.id]=now; if(now&&mine(t)&&!ia(t)) avisar('Te asignaron '+t.id,[t.cliente,(t.sintoma||'').slice(0,70)].filter(Boolean).join(' · ')); }
+    if(!S.known.has(t.id)){ cambio=true; S.known.add(t.id); if(!ia(t)) avisar('Nuevo caso '+t.id,[t.cliente,t.prioridad&&('Prioridad '+t.prioridad),(t.sintoma||'').slice(0,70)].filter(Boolean).join(' · ')); }
+    const prev=S.asg[t.id]||''; const now=t.ingU||t.ing||''; if(prev!==now){ cambio=true; S.asg[t.id]=now; if(now&&mine(t)&&!ia(t)) avisar('Te asignaron '+t.id,[t.cliente,(t.sintoma||'').slice(0,70)].filter(Boolean).join(' · ')); }
   });
   const ab=list.filter(t=>t.estado!=='Cerrado'&&t.resueltoPor!=='IA').length, c=document.querySelector('.nav[data-tab="tickets"] .cnt'); if(c) c.textContent=ab;
+  if(cambio||Date.now()-(S.lastRef||0)>120000) refrescarDatos();
 }
 function galDeep(id){ if(!id||!S.user||S.view!=='admin') return; S.atab=S.user.rol==='Técnico'?'mis':'tickets'; S.tkF='todos'; S.tkR='todos'; render(); setTimeout(()=>{ const e=document.querySelector('[data-id="'+id+'"]'); const r=e&&(e.closest('tr,.card')||e); if(r){ r.scrollIntoView({block:'center',behavior:'smooth'}); r.style.transition='box-shadow .3s'; r.style.boxShadow='0 0 0 3px #f59e0b'; setTimeout(()=>{ r.style.boxShadow=''; },4000); } },400); }
-function startWatch(){ try{ const t=new URLSearchParams(location.search).get('tk'); if(t&&!window.__deepDone){ window.__deepDone=1; setTimeout(()=>galDeep(t),2500); } }catch(e){} try{ window.AndroidBridge&&AndroidBridge.conn(S.conn.conector,S.conn.clave); }catch(e){} clearInterval(_watch); _watch=setInterval(()=>{ if(S.view==='admin'&&!document.hidden&&navigator.onLine) vigilar(); },90000); setTimeout(vigilar,1500); }
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&S.view==='admin'&&S.token&&navigator.onLine&&Date.now()-(S.lastVig||0)>20000) vigilar(); });
+function startWatch(){ try{ const t=new URLSearchParams(location.search).get('tk'); if(t&&!window.__deepDone){ window.__deepDone=1; setTimeout(()=>galDeep(t),2500); } }catch(e){} try{ window.AndroidBridge&&AndroidBridge.conn(S.conn.conector,S.conn.clave); }catch(e){} clearInterval(_watch); _watch=setInterval(()=>{ if(S.view==='admin'&&!document.hidden&&navigator.onLine) vigilar(); },45000); setTimeout(vigilar,1500); }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&S.view==='admin'&&S.token&&navigator.onLine){ if(Date.now()-(S.lastVig||0)>20000) vigilar(); if(Date.now()-(S.lastRef||0)>8000) refrescarDatos(); } });
 const notifOn=()=>('Notification' in window)&&Notification.permission==='granted';
 async function notifAsk(){ audioCtx(); if(!('Notification' in window)){ toast('Este navegador no permite avisos del sistema; igual sonará y se mostrará en pantalla'); return; }
   if(Notification.permission==='denied'){ toast('Los avisos están bloqueados en el navegador: actívalos en el candado de la barra de direcciones'); return; }
