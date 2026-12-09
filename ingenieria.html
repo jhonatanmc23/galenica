@@ -2099,19 +2099,19 @@ function aiRecursos(q,eq,all){
 function AdminShell(){
   const open=DB.tickets.filter(t=>t.estado!=='Cerrado').length;
   const nav=[['resumen','chart','Resumen'],['pend','check','Pendientes del equipo',tareasAbiertas()||''],['equipos','folder','Equipos y contenido'],['certs','cert','Certificados'],['ia','brain','Entrenar IA'],['clientes','user','Clientes y accesos'],['tickets','ticket','Tickets',open],['avisos','phone','Avisos a guardia'],['st','shield','Servicio técnico']];
-  const titles={mis:'Mis casos y órdenes de trabajo',ot:'Informes y dashboard de servicio',tickets:'Tickets recibidos de clientes',resumen:'Resumen operativo',pend:'Pendientes del equipo',equipos:'Equipos y contenido',certs:'Certificados de capacitación',ia:'Entrenar la IA de soporte',clientes:'Clientes y códigos de acceso',tickets:'Tickets de soporte',avisos:'Avisos de tickets al celular de guardia',st:'Servicio técnico · Exclusivo Galénica'};
+  const titles={mis:'Mis casos y órdenes de trabajo',ot:'Informes y dashboard de servicio',tickets:'Tickets recibidos de clientes',resumen:'Resumen operativo',pend:'Pendientes del equipo',cuentas:'Cuentas del personal',equipos:'Equipos y contenido',certs:'Certificados de capacitación',ia:'Entrenar la IA de soporte',clientes:'Clientes y códigos de acceso',tickets:'Tickets de soporte',avisos:'Avisos de tickets al celular de guardia',st:'Servicio técnico · Exclusivo Galénica'};
   return `<div class="admin ${S.navOpen?'navopen':''}"><div class="nav-back" data-a="nav-close"></div>
     <aside class="side">
       <div class="mini-logo" style="flex-direction:column;align-items:flex-start;gap:6px">${LOGO_IMG(true,30)}<div class="lab">INGENIERÍA DE SERVICIO</div></div>
       <div class="lbl">Ingeniería</div>
-      ${S.user.rol==='Técnico'?NavBtn(['mis','wrench','Mis casos y OT',(DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length+tareasMias().length)||''])+NavBtn(['st','shield','Servicio técnico']):`${NavBtn(['resumen','chart','Resumen'])}${NavBtn(['pend','check','Pendientes del equipo',tareasAbiertas()||''])}${NavBtn(['mis','wrench','Mis casos y OT',(DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length+tareasMias().length)||''])}${NavBtn(['tickets','ticket','Tickets recibidos',open])}${NavBtn(['ot','chart','Informes y dashboard'])}${NavBtn(['st','shield','Servicio técnico'])}`}
+      ${S.user.rol==='Técnico'?NavBtn(['mis','wrench','Mis casos y OT',(DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length+tareasMias().length)||''])+NavBtn(['st','shield','Servicio técnico']):`${NavBtn(['resumen','chart','Resumen'])}${NavBtn(['pend','check','Pendientes del equipo',tareasAbiertas()||''])}${NavBtn(['mis','wrench','Mis casos y OT',(DB.tickets.filter(t=>mine(t)&&!cerrado(t)).length+tareasMias().length)||''])}${NavBtn(['tickets','ticket','Tickets recibidos',open])}${NavBtn(['ot','chart','Informes y dashboard'])}${NavBtn(['st','shield','Servicio técnico'])}${isAdmin()?NavBtn(['cuentas','shield','Cuentas del personal']):''}`}
       <div class="foot">Desarrollado por<br><img src="${DEV.logoOscuro}" alt="Altheia" style="width:150px;margin:6px 0 2px"><br><button class="linkbtn" style="color:#a9c2ff" data-a="about">Acerca de</button></div>
     </aside>
     <div class="amain">
       <div class="ahead"><button class="nav-burger" data-a="nav-open" aria-label="Abrir menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 class="t" style="font-size:20px;flex:1">${titles[S.atab]}</h1>
         <div class="who">${S.user.pais==='ALL'?`<select class="inp" data-ch="pais-v" title="País con el que trabajas" style="width:auto;padding:5px 8px;font-weight:700"><option value="PE" ${S.paisVista!=='CL'?'selected':''}>Perú</option><option value="CL" ${S.paisVista==='CL'?'selected':''}>Chile</option></select>`:''}<button class="iconbtn" data-a="notif-on" title="${notifOn()?'Avisos de casos nuevos: activados':'Activar avisos de casos nuevos'}" style="${notifOn()?'color:#137a52':'color:#d14545'}">🔔</button><div class="avatar">${esc(initials(S.user.nombre))}</div><div class="meta"><b>${esc(S.user.nombre)}</b><br><small>${esc(S.user.rol)}</small></div>
         <button class="iconbtn" title="Cerrar sesión" data-a="logout">${ic('logout')}</button></div></div>
-      <div class="acontent fade-in">${RefBar()}<div id="acv">${({resumen:AResumen,pend:APend,equipos:AEquipos,certs:ACerts,ia:AIA,clientes:AClientes,tickets:ATickets,avisos:AAvisos,st:AST,mis:AMis,ot:AOT})[S.atab]()}</div></div>
+      <div class="acontent fade-in">${RefBar()}<div id="acv">${({resumen:AResumen,pend:APend,equipos:AEquipos,certs:ACerts,ia:AIA,clientes:AClientes,tickets:ATickets,avisos:AAvisos,st:AST,mis:AMis,ot:AOT,cuentas:ACuentas})[S.atab]()}</div></div>
       ${Footer()}
     </div></div>`;
 }
@@ -2162,6 +2162,33 @@ function TareaForm(){
     <div class="fg"><label class="f">Hora límite</label><input class="inp" type="time" name="hora" required value="${esc(t.hora||'17:00')}"></div>
     <div class="fg"><label class="f">Prioridad</label><select class="inp" name="prioridad">${opt(['Alta','Media','Baja'],t.prioridad||'Media')}</select></div></div></form>`,
     `<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" type="submit" form="ftarea">${ic('check')} Guardar</button>`);
+}
+/* ---------- Cuentas del personal (solo Administrador) ---------- */
+const ROL_INFO={Administrador:['violet','Todo el sistema y crear/activar cuentas'],Supervisor:['blue','Ve todo y asigna pendientes; no gestiona cuentas'],'Técnico':['teal','Solo sus casos, OT y pendientes del día']};
+const PAIS_TXT={ALL:'General (Perú y Chile)',PE:'Perú',CL:'Chile'};
+function cuentasLoad(f){ if(!S.cloud||S.cuentasLoading||(S.cuentas&&!f)) return; S.cuentasLoading=true; api('cuentas_lista').then(j=>{ S.cuentas=j.cuentas||[]; S.cuentasLoading=false; if(S.view==='admin') render(); }).catch(e=>{ S.cuentas=S.cuentas||[]; S.cuentasLoading=false; toast(e.message); if(S.view==='admin') render(); }); }
+function ACuentas(){
+  if(!isAdmin()) return '<div class="card pad"><div class="sub">Solo el administrador gestiona las cuentas del personal.</div></div>';
+  if(!S.cloud) return '<div class="card pad"><div class="sub">Para crear y administrar cuentas hay que estar conectado al conector de la nube.</div></div>';
+  cuentasLoad(); const l=S.cuentas;
+  if(!l) return '<div class="card pad"><div class="sub">Cargando cuentas…</div></div>';
+  const act=l.filter(x=>x.activo).length, yo=S.user&&S.user.u;
+  return `<div class="grid g3">${Kpi('user','ic-blue',l.length,'Cuentas del personal')}${Kpi('check','ic-teal',act,'Activas')}${Kpi('alert',l.length-act?'ic-red':'ic-amber',l.length-act,'Desactivadas')}</div>
+  <div class="card" style="overflow:hidden;margin-top:16px"><div class="stch"><div><b>Cuentas del personal de Galénica</b><div class="sub" style="font-size:12.5px">Crea cuentas, elige el tipo y actívalas o desactívalas cuando alguien entra o sale del equipo.</div></div><button class="btn btn-primary btn-sm" data-a="cuenta-form">${ic('plus')} Nueva cuenta</button></div>
+    <div class="tbl-wrap"><table class="tb"><thead><tr><th>Nombre</th><th>Usuario</th><th>Tipo de cuenta</th><th>País</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(c=>`<tr style="${c.activo?'':'opacity:.6'}"><td><b>${esc(c.nombre)}</b>${c.u===yo?' <span class="chip">tú</span>':''}</td><td>${esc(c.u)}</td><td><span class="chip ${(ROL_INFO[c.rol]||[''])[0]}">${esc(c.rol)}</span></td><td>${esc(PAIS_TXT[c.pais]||c.pais)}</td><td>${c.activo?'<span class="chip green">Activa</span>':'<span class="chip red">Desactivada</span>'}</td><td><div class="acts"><button class="btn btn-ghost btn-sm" data-a="cuenta-form" data-u="${esc(c.u)}">${ic('edit')} Editar</button>${c.u===yo?'':`<button class="btn ${c.activo?'btn-ghost':'btn-primary'} btn-sm" data-a="cuenta-estado" data-u="${esc(c.u)}">${c.activo?'Desactivar':'Activar'}</button>`}</div></td></tr>`).join('')}</tbody></table></div>
+    <div style="padding:12px 16px;border-top:1px solid var(--line)" class="sub"><b>Tipos de cuenta:</b> ${Object.entries(ROL_INFO).map(([k,v])=>`<span class="chip ${v[0]}">${k}</span> ${v[1]}`).join(' &nbsp; ')}</div></div>`;
+}
+function CuentaForm(){
+  const c=S.modal.u?(S.cuentas||[]).find(x=>x.u===S.modal.u):null, nuevo=!c, c0=c||{rol:'Técnico',pais:(S.user&&S.user.pais!=='ALL'?S.user.pais:'PE'),activo:true};
+  return W(nuevo?'Nueva cuenta del personal':'Editar cuenta',`<form data-form="cuenta" id="fcuenta">
+    <div class="fg"><label class="f">Nombre completo</label><input class="inp" name="nombre" required value="${esc(c0.nombre||'')}" placeholder="Ej. Morella Quispe"></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px"><div class="fg"><label class="f">Usuario</label><input class="inp" name="u" ${nuevo?'required':'disabled'} value="${esc(c0.u||'')}" placeholder="mquispe" autocapitalize="off"></div>
+    <div class="fg"><label class="f">${nuevo?'Contraseña':'Nueva contraseña'}</label><input class="inp" name="p" type="text" ${nuevo?'required':''} minlength="6" autocomplete="off" placeholder="${nuevo?'Mínimo 6 caracteres':'Déjala vacía para no cambiarla'}"></div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px"><div class="fg"><label class="f">Tipo de cuenta</label><select class="inp" name="rol">${Object.keys(ROL_INFO).map(k=>`<option ${c0.rol===k?'selected':''}>${k}</option>`).join('')}</select></div>
+    ${S.user&&S.user.pais==='ALL'?`<div class="fg"><label class="f">País</label><select class="inp" name="pais">${opt(Object.entries(PAIS_TXT),c0.pais)}</select></div>`:''}</div>
+    <div class="sub" style="font-size:12.5px;margin:2px 0 10px">${Object.entries(ROL_INFO).map(([k,v])=>`<b>${k}:</b> ${v[1]}`).join(' · ')}</div>
+    <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" name="activo" ${c0.activo?'checked':''}> Cuenta activa (puede ingresar)</label></form>`,
+    `<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" type="submit" form="fcuenta">${ic('check')} Guardar</button>`);
 }
 function AResumen(){
   const open=DB.tickets.filter(t=>t.estado!=='Cerrado'), [hy,hm]=mesHoy(), venc=mpVencidos(), pend=mpMes(hy,hm).filter(o=>!o.hecho), atrI=(DB.proyectos||[]).filter(p=>pjDias(p)!==null&&pjDias(p)<0).length;
@@ -2289,7 +2316,7 @@ function Cols(data,{color='#14A89A',fmt=soles}={}){
 }
 const KpiAh=(i,c,v,l,f)=>`<div class="card kpi kah"><div class="ic ${c}">${ic(i)}</div><div style="min-width:0"><div class="v">${v}</div><div class="l">${l}</div>${f?`<div class="fx">${f}</div>`:''}</div></div>`;
 
-const AvisoConector=()=>{ const pend=iaPend('get').length; if(!S.cloud||!S.conn.ver||S.conn.ver>=19) return '';   // ver=0: versión aún no conocida (datos en caché / sin conexión) → no avisar
+const AvisoConector=()=>{ const pend=iaPend('get').length; if(!S.cloud||!S.conn.ver||S.conn.ver>=20) return '';   // ver=0: versión aún no conocida (datos en caché / sin conexión) → no avisar
   return `<div class="note" style="background:#fff6e8;border-color:#f3d39b;margin-bottom:14px">${ic('shield')}<span><b>El conector de Google está desactualizado</b>: le faltan funciones nuevas: lo que registres en Servicio técnico (fichas, kits e instalaciones) y los casos de la IA no se guardarían en la nube${pend?` (${pend} pendiente${pend>1?'s':''} en este navegador)`:''}. En Apps Script pega el código nuevo y publica: <b>Implementar → Administrar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar</b>. Luego presiona aquí: <button class="btn btn-sm btn-primary" data-a="sync" style="margin-left:4px">${ic('refresh')} Actualizar datos</button></span></div>`; };
 function CorrCols(per){
   const ks=mesesPer(per), cols={Cerrado:'#1ea672',Abierto:'#d64545'};
@@ -3041,7 +3068,7 @@ const eqOpts=(v,all=false)=>opt([...(all?[['*','Todos los equipos']]:[]),...DB.e
 function renderModal(){
   const m=S.modal, root=$('#modal');
   if(!m){ root.innerHTML=''; return; }
-  const h={ot:OTForm,'ot-ok':OTOk,'conf-firma':ConfFirma,login:LoginModal,res:ResViewer,'res-form':ResForm,'cli-form':CliForm,'usr-form':UsrForm,invite:InviteModal,'gs-guide':GsGuide,'eq-form':EqForm,'ser-form':SerForm,'pj-form':PjForm,'tarea-form':TareaForm,'ficha-form':FichaForm,'kit-form':KitForm,'mp-form':MPForm,'ser-crono':SerCrono,'ser-desinst':SerDesinst,'ser-docs':SerDocs,'cert-form':CertForm,'cert-view':CertView,'kb-form':KbForm,'ah-cfg':AhorroCfg,uso:UsoModal,about:AboutModal,emg:EmgModal,confirm:ConfirmModal}[m.type]();
+  const h={ot:OTForm,'ot-ok':OTOk,'conf-firma':ConfFirma,login:LoginModal,res:ResViewer,'res-form':ResForm,'cli-form':CliForm,'usr-form':UsrForm,invite:InviteModal,'gs-guide':GsGuide,'eq-form':EqForm,'ser-form':SerForm,'pj-form':PjForm,'tarea-form':TareaForm,'cuenta-form':CuentaForm,'ficha-form':FichaForm,'kit-form':KitForm,'mp-form':MPForm,'ser-crono':SerCrono,'ser-desinst':SerDesinst,'ser-docs':SerDocs,'cert-form':CertForm,'cert-view':CertView,'kb-form':KbForm,'ah-cfg':AhorroCfg,uso:UsoModal,about:AboutModal,emg:EmgModal,confirm:ConfirmModal}[m.type]();
   root.innerHTML=h; tablasMovil(root); if(m.type==='ot'||m.type==='conf-firma') otAfter();
   const f=root.querySelector('[autofocus]'); if(f) setTimeout(()=>f.focus(),60);
 }
@@ -3335,6 +3362,8 @@ function act(a,d,el,ev){
     case 'st-kit': S.stKit=d.id; S.stKitT=null; render(); break;
     case 'st-kit-t': S.stKitT=d.v; render(); break;
     case 'pj-form': S.modal={type:'pj-form',id:d.id}; renderModal(); break;
+    case 'cuenta-form': S.modal={type:'cuenta-form',u:d.u||''}; renderModal(); break;
+    case 'cuenta-estado': { const c=(S.cuentas||[]).find(x=>x.u===d.u); if(!c) break; const nuevo=!c.activo; if(!nuevo&&!confirm('¿Desactivar la cuenta de '+c.nombre+'? No podrá ingresar y su sesión se cerrará.')) break; api('cuenta_guardar',{u:c.u,activo:nuevo,soloEstado:true}).then(()=>{ c.activo=nuevo; S.engs=null; render(); toast(nuevo?'Cuenta activada':'Cuenta desactivada'); }).catch(e=>toast(e.message)); break; }
     case 'tarea-form': engLoad(); S.modal={type:'tarea-form',id:d.id}; renderModal(); break;
     case 'tarea-ok': { const t=tareaBy(d.id); if(t){ if(t.estado==='Hecha'){ t.estado='Pendiente'; delete t.hechaT; } else { t.estado='Hecha'; t.hechaT=today(); t.hechaPor=(S.user&&S.user.nombre)||''; } saveCol('tareas'); render(); toast(t.estado==='Hecha'?'Pendiente marcado como hecho':'Pendiente reabierto'); } break; }
     case 'tarea-del': { const t=tareaBy(d.id); if(t) confirmDel('Eliminar pendiente',`¿Eliminar <b>${esc(t.titulo)}</b>?`,()=>{ DB.tareas=DB.tareas.filter(x=>x.id!==d.id); saveCol('tareas'); S.modal=null; render(); toast('Pendiente eliminado'); }); break; }
@@ -3471,6 +3500,12 @@ function submit(form,name){
     const data={serie,clienteId:v.clienteId,institucion:(DB.clientes.find(c=>c.id===v.clienteId)||{}).nombre||'',equipoId:v.equipoId,instalacion:v.instalacion,frecuencia:v.frecuencia,ingenieros:v.ingenieros.trim(),celIngenieros:v.celIngenieros.trim(),asesor:v.asesor.trim(),celAsesor:v.celAsesor.trim()};
     if(S.modal.id) Object.assign(serBy(S.modal.id),data); else DB.series.push({...data,overrides:{},docs:[]});
     saveCol('series'); S.modal={type:'ser-crono',id:serie}; render(); toast('Equipo instalado guardado — cronograma generado');
+  }
+  else if(name==='cuenta'){
+    const nuevo=!S.modal.u, body={u:(S.modal.u||v.u||'').trim().toLowerCase(),nombre:(v.nombre||'').trim(),rol:v.rol,activo:!!v.activo,p:(v.p||'').trim()}; if(v.pais) body.pais=v.pais;
+    if(!body.nombre) return toast('Escribe el nombre');
+    if(nuevo&&body.p.length<6) return toast('La contraseña debe tener al menos 6 caracteres');
+    api('cuenta_guardar',body).then(()=>{ S.modal=null; S.engs=null; cuentasLoad(true); render(); toast(nuevo?'Cuenta creada':'Cuenta actualizada'); }).catch(e=>toast(e.message));
   }
   else if(name==='tarea'){
     if(!v.titulo.trim()) return toast('Escribe el pendiente');
@@ -3717,7 +3752,7 @@ function tkNuevoSubmit(v){
   } else { if(S.tkF.length) t.fotos=S.tkF.map(p=>({img:p.d})); DB.tickets.unshift(t); fin(t); }
 }
 /* Ingeniería: botón "Actualizar" (solo refresca la lista, no toda la página) */
-const ATABS={resumen:()=>AResumen(),pend:()=>APend(),equipos:()=>AEquipos(),certs:()=>ACerts(),ia:()=>AIA(),clientes:()=>AClientes(),tickets:()=>ATickets(),avisos:()=>AAvisos(),st:()=>AST(),mis:()=>AMis(),ot:()=>AOT()};
+const ATABS={resumen:()=>AResumen(),pend:()=>APend(),equipos:()=>AEquipos(),certs:()=>ACerts(),ia:()=>AIA(),clientes:()=>AClientes(),tickets:()=>ATickets(),avisos:()=>AAvisos(),st:()=>AST(),mis:()=>AMis(),ot:()=>AOT(),cuentas:()=>ACuentas()};
 const RefBar=()=>['mis','tickets','ot'].includes(S.atab)&&S.cloud?`<div class="row" style="justify-content:flex-end;align-items:center;gap:10px;margin-bottom:10px"><span class="sub" id="refts" style="font-size:12px">${S.lastSync?'Actualizado '+S.lastSync.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}):''}</span><button class="btn btn-ghost btn-sm" data-a="eng-refresh" id="refbtn">↻ Actualizar órdenes y tickets</button></div>`:'';
 async function engRefresh(){
   const bt=document.getElementById('refbtn'); if(bt){ bt.disabled=true; bt.textContent='Actualizando…'; }
@@ -4202,7 +4237,7 @@ function doPost(e) {
   if (!P.getProperty('PLATFORM_KEY') || b.key !== P.getProperty('PLATFORM_KEY')) return out_({ ok: false, error: 'Clave del conector incorrecta' });
 
   // Acciones del panel interno: requieren sesión de administrador
-  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista'];
+  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista', 'cuentas_lista', 'cuenta_guardar'];
   if (ADMIN.indexOf(b.action) >= 0 && !sesion_(b.token)) return out_({ ok: false, error: 'Sesión vencida: vuelve a ingresar al panel', auth: true });
   var PA = ADMIN.indexOf(b.action) >= 0 ? paisSesion_(b) : '';   // país con el que trabaja esta sesión (PE o CL)
   if (b.action === 'upload') return out_(subir_(b));
@@ -4210,7 +4245,7 @@ function doPost(e) {
   if (b.action === 'voz') return out_(voz_(b));
 
   // Las consultas (solo lectura) no hacen fila: se atienden en paralelo. Solo los guardados toman el candado.
-  var LEER = ['ping', 'public', 'load', 'tk_lista', 'staff_lista', 'buscar_manual', 'tickets_cliente', 'admin_login'];
+  var LEER = ['ping', 'public', 'load', 'tk_lista', 'staff_lista', 'buscar_manual', 'tickets_cliente', 'admin_login', 'cuentas_lista'];
   var sinLock = LEER.indexOf(b.action) >= 0;
   var lock = LockService.getScriptLock(); if (!sinLock) lock.waitLock(20000);
   try {
@@ -4219,13 +4254,14 @@ function doPost(e) {
       case 'admin_login': {
         var st = staff_().filter(function (x) { return x.u === String(b.u || '').trim().toLowerCase() && x.p === b.p; })[0];
         if (!st) return out_({ ok: false, error: 'Usuario o contraseña incorrectos' });
+        if (st.activo === false) return out_({ ok: false, error: 'Tu cuenta está desactivada. Habla con el administrador.' });
         asegurarRecordatorio_();
         var tok = Utilities.getUuid(); CacheService.getScriptCache().put('ses_' + tok, st.u, 21600);
         var psL = paisStaff_(st), paL = psL === 'ALL' ? (b.pais === 'CL' ? 'CL' : 'PE') : (psL === 'CL' ? 'CL' : 'PE'), res = { ok: true, token: tok, nombre: st.nombre, rol: st.rol, pais: psL };
         if (b.conDatos) {   // una sola llamada: ingreso + datos (ahorra una espera)
           var vdl = file_() ? vista_(d, paL) : null;
           if (vdl && esTec_(st)) { vdl.tickets = (vdl.tickets || []).filter(function (x) { return esMio_(x, st); }); vdl.ots = (vdl.ots || []).filter(function (x) { return esMio_(x, st); }); }
-          res.data = vdl; res.version = 19; res.paisVista = paL; res.conDatos = true;
+          res.data = vdl; res.version = 20; res.paisVista = paL; res.conDatos = true;
         }
         return out_(res);
       }
@@ -4234,11 +4270,11 @@ function doPost(e) {
         // Sin ingresar no se entrega nada: el contenido se recibe al iniciar sesión (según la institución del usuario)
         return out_({ ok: true, data: {} });
       case 'ping':
-        return out_({ ok: true, version: 19, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
+        return out_({ ok: true, version: 20, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
       case 'load':
         var vd = file_() ? vista_(d, PA) : null, stL = staffSes_(b);
         if (vd && esTec_(stL)) { vd.tickets = (vd.tickets || []).filter(function (x) { return esMio_(x, stL); }); vd.ots = (vd.ots || []).filter(function (x) { return esMio_(x, stL); }); }
-        return out_({ ok: true, version: 19, pais: PA, data: vd });
+        return out_({ ok: true, version: 20, pais: PA, data: vd });
       case 'save_clientes':
         d.clientes = mezcla_(d, 'clientes', b.clientes, PA); if (b.usuarios) d.usuarios = mezcla_(d, 'usuarios', b.usuarios, PA); save_(d); return out_({ ok: true });
       case 'login': {
@@ -4350,8 +4386,10 @@ function doPost(e) {
         // Lista liviana para los avisos de casos nuevos del personal
         var stT = staffSes_(b);
         return out_({ ok: true, tickets: (d.tickets || []).filter(function (x) { return pais_(x, d) === PA && (!esTec_(stT) || esMio_(x, stT)); }).slice(0, 150).map(function (t) { return { id: t.id, cliente: t.cliente || t.institucion, estado: t.estado, prioridad: t.prioridad, fecha: t.fecha, hora: t.hora, sintoma: String(t.sintoma || '').slice(0, 140), ing: t.ing, ingU: t.ingU, fase: t.fase, origen: t.origen, resueltoPor: t.resueltoPor }; }) });
+      case 'cuentas_lista': return out_(cuentasLista_(b));
+      case 'cuenta_guardar': return out_(cuentaGuardar_(b));
       case 'staff_lista':
-        return out_({ ok: true, staff: staff_().filter(function (x) { var sp = paisStaff_(x); return sp === 'ALL' || sp === PA; }).map(function (x) { return { u: x.u, nombre: x.nombre, rol: x.rol }; }) });
+        return out_({ ok: true, staff: staff_().filter(function (x) { var sp = paisStaff_(x); return x.activo !== false && (sp === 'ALL' || sp === PA); }).map(function (x) { return { u: x.u, nombre: x.nombre, rol: x.rol }; }) });
       case 'ticket_ia': {
         // Caso resuelto por el Asistente IA: se guarda como ticket CERRADO automáticamente y NO se avisa a guardia
         var ti = b.ticket || {}; d.seq = (d.seq || 300) + 1;
@@ -4489,8 +4527,44 @@ function sesion_(tok) {
   // Sesión deslizante: cada uso válido la renueva 6 h más (el panel abierto no se cierra)
   if (!tok) return false;
   var c = CacheService.getScriptCache(), u = c.get('ses_' + tok);
+  if (u && staff_().some(function (x) { return x.u === u && x.activo === false; })) { c.remove('ses_' + tok); return false; }   // cuenta desactivada: se cierra su sesión
   if (u) c.put('ses_' + tok, u, 21600);
   return !!u;
+}
+
+/* ---------- Cuentas del personal (solo Administrador): crear, editar, activar/desactivar, tipo de cuenta ---------- */
+var ROLES_ = ['Administrador', 'Supervisor', 'Técnico'];
+function cuentasLista_(b) {
+  var me = staffSes_(b); if (!me || me.rol !== 'Administrador') return { ok: false, error: 'Solo el administrador gestiona las cuentas' };
+  var pm = paisStaff_(me);
+  return { ok: true, cuentas: staff_().filter(function (x) { return pm === 'ALL' || paisStaff_(x) === pm; }).map(function (x) { return { u: x.u, nombre: x.nombre, rol: x.rol, pais: paisStaff_(x), activo: x.activo !== false }; }) };
+}
+function cuentaGuardar_(b) {
+  var me = staffSes_(b); if (!me || me.rol !== 'Administrador') return { ok: false, error: 'Solo el administrador gestiona las cuentas' };
+  var pm = paisStaff_(me), lista = staff_(), u = String(b.u || '').trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,30}$/.test(u)) return { ok: false, error: 'Usuario: 3 a 30 letras minúsculas, números, punto o guion' };
+  var ex = lista.filter(function (x) { return x.u === u; })[0];
+  if (ex && pm !== 'ALL' && paisStaff_(ex) !== pm) return { ok: false, error: 'No puedes editar una cuenta de otro país' };
+  if (b.soloEstado) {
+    if (!ex) return { ok: false, error: 'Cuenta no encontrada' };
+    if (ex.u === me.u && b.activo === false) return { ok: false, error: 'No puedes desactivar tu propia cuenta' };
+    ex.activo = b.activo !== false;
+  } else {
+    var nombre = String(b.nombre || '').trim().replace(/\s+/g, ' ').slice(0, 80); if (!nombre) return { ok: false, error: 'Escribe el nombre' };
+    var rol = ROLES_.indexOf(b.rol) >= 0 ? b.rol : 'Técnico', pais = ['ALL', 'PE', 'CL'].indexOf(b.pais) >= 0 ? b.pais : 'PE', activo = b.activo !== false, p = String(b.p || '').trim();
+    if (pm !== 'ALL') pais = pm;
+    if (p && p.length < 6) return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres' };
+    if (!ex) {
+      if (!p) return { ok: false, error: 'Asigna una contraseña (mínimo 6 caracteres)' };
+      lista.push({ u: u, p: p, nombre: nombre, rol: rol, pais: pais, activo: activo });
+    } else {
+      if (ex.u === me.u && (!activo || rol !== 'Administrador')) return { ok: false, error: 'No puedes desactivarte ni quitarte tu propio rol de administrador' };
+      ex.nombre = nombre; ex.rol = rol; ex.pais = pais; ex.activo = activo; if (p) ex.p = p;
+    }
+  }
+  if (!lista.some(function (x) { return x.rol === 'Administrador' && x.activo !== false; })) return { ok: false, error: 'Debe quedar al menos un administrador activo' };
+  P.setProperty('ADMIN_USERS', JSON.stringify(lista));
+  return { ok: true };
 }
 
 function nombre_(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
@@ -4772,6 +4846,7 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 
 /* Ejecuta esta función una vez desde el editor para autorizar Drive y los avisos. */
 function autorizar() { DriveApp.getRootFolder(); UrlFetchApp.fetch('https://www.google.com'); MailApp.getRemainingDailyQuota(); Logger.log('Autorizado ✓'); }
+
 </script>
 </body>
 </html>
