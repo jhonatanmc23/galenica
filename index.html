@@ -1087,6 +1087,9 @@ const DB = {
   staff: [
     { u:'jmunoz',  p:'galenica2026', nombre:'Jhonatan Muñoz C.', rol:'Administrador' },
     { u:'tecnico', p:'ivd2026',      nombre:'Técnico de Campo',  rol:'Técnico' },
+    { u:'lburgos', p:'galenica2026', nombre:'L. Burgos',         rol:'Técnico' },
+    { u:'galperu', p:'galenica2026', nombre:'Galénica Perú',     rol:'Supervisor' },
+    { u:'galchile',p:'galenica2026', nombre:'Galénica Chile',    rol:'Supervisor' },
   ],
   checklists: [],   // check list de MP por equipo: {id,equipoId,texto}
   // Clientes (instituciones)
@@ -4487,7 +4490,10 @@ function staff_() {
           { u: 'admin.peru', p: 'peru2026', nombre: 'Administrador Perú', rol: 'Administrador', pais: 'PE' },
           { u: 'admin.chile', p: 'chile2026', nombre: 'Administrador Chile', rol: 'Administrador', pais: 'CL' },
           { u: 'tecnico', p: 'ivd2026', nombre: 'Técnico de Campo', rol: 'Técnico', pais: 'PE' },
-          { u: 'tecnico.chile', p: 'ivd2026cl', nombre: 'Técnico de Campo Chile', rol: 'Técnico', pais: 'CL' }];
+          { u: 'tecnico.chile', p: 'ivd2026cl', nombre: 'Técnico de Campo Chile', rol: 'Técnico', pais: 'CL' },
+          { u: 'lburgos', p: 'galenica2026', nombre: 'L. Burgos', rol: 'Técnico', pais: 'PE' },
+          { u: 'galperu', p: 'galenica2026', nombre: 'Galénica Perú', rol: 'Supervisor', pais: 'PE' },
+          { u: 'galchile', p: 'galenica2026', nombre: 'Galénica Chile', rol: 'Supervisor', pais: 'CL' }];
 }
 /* País de cada usuario del panel: ALL = general (elige Perú o Chile), PE, CL. Sin dato: jmunoz = general, el resto Perú. */
 function paisStaff_(st) { return st.pais || (st.u === 'jmunoz' ? 'ALL' : 'PE'); }
