@@ -4485,15 +4485,23 @@ function doPost(e) {
    Para cambiar usuarios o contraseñas crea la propiedad ADMIN_USERS con este formato:
    [{"u":"jmunoz","p":"NuevaClave","nombre":"Jhonatan Muñoz C.","rol":"Administrador"}] */
 function staff_() {
-  try { var j = JSON.parse(P.getProperty('ADMIN_USERS') || 'null'); if (j && j.length) return j; } catch (e) {}
-  return [{ u: 'jmunoz', p: 'galenica2026', nombre: 'Jhonatan Muñoz C.', rol: 'Administrador', pais: 'ALL' },
+  try { var j = JSON.parse(P.getProperty('ADMIN_USERS') || 'null'); if (j && j.length) return semillaStaff_(j); } catch (e) {}
+  return semillaStaff_([{ u: 'jmunoz', p: 'galenica2026', nombre: 'Jhonatan Muñoz C.', rol: 'Administrador', pais: 'ALL' },
           { u: 'admin.peru', p: 'peru2026', nombre: 'Administrador Perú', rol: 'Administrador', pais: 'PE' },
           { u: 'admin.chile', p: 'chile2026', nombre: 'Administrador Chile', rol: 'Administrador', pais: 'CL' },
           { u: 'tecnico', p: 'ivd2026', nombre: 'Técnico de Campo', rol: 'Técnico', pais: 'PE' },
           { u: 'tecnico.chile', p: 'ivd2026cl', nombre: 'Técnico de Campo Chile', rol: 'Técnico', pais: 'CL' },
           { u: 'lburgos', p: 'galenica2026', nombre: 'L. Burgos', rol: 'Técnico', pais: 'PE' },
           { u: 'galperu', p: 'galenica2026', nombre: 'Galénica Perú', rol: 'Supervisor', pais: 'PE' },
-          { u: 'galchile', p: 'galenica2026', nombre: 'Galénica Chile', rol: 'Supervisor', pais: 'CL' }];
+          { u: 'galchile', p: 'galenica2026', nombre: 'Galénica Chile', rol: 'Supervisor', pais: 'CL' }]);
+}
+/* Cuentas de arranque: si faltan en la lista guardada (ADMIN_USERS) se agregan; una vez guardadas se administran desde «Cuentas del personal». */
+function semillaStaff_(l) {
+  var base = [{ u: 'lburgos', p: 'galenica2026', nombre: 'L. Burgos', rol: 'Técnico', pais: 'PE' },
+              { u: 'galperu', p: 'galenica2026', nombre: 'Galénica Perú', rol: 'Supervisor', pais: 'PE' },
+              { u: 'galchile', p: 'galenica2026', nombre: 'Galénica Chile', rol: 'Supervisor', pais: 'CL' }];
+  base.forEach(function (b) { if (!l.some(function (x) { return x.u === b.u; })) l.push(b); });
+  return l;
 }
 /* País de cada usuario del panel: ALL = general (elige Perú o Chile), PE, CL. Sin dato: jmunoz = general, el resto Perú. */
 function paisStaff_(st) { return st.pais || (st.u === 'jmunoz' ? 'ALL' : 'PE'); }
