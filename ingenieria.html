@@ -3874,7 +3874,7 @@ function tkConfCliente(t){
 function ConfFirma(){
   const t=DB.tickets.find(x=>x.id===S.modal.id)||{}, d=S.otd||{};
   return W('Firmar conformidad · '+esc(t.id||''),`<div class="sub" style="margin-bottom:10px">Tu caso <b>${esc(t.id||'')}</b> fue resuelto a distancia por ${esc(t.ing||'un ingeniero de Galénica')}. Firma con el dedo o el mouse para dar tu conformidad.</div>
-    <label class="f">Tu firma</label><div class="sigbox"><canvas id="sigc" width="640" height="240"></canvas></div><button type="button" class="linkbtn" data-a="ot-sigclear">Borrar firma</button>
+    <label class="f">Tu firma</label><div class="sigbox"><canvas id="sigc" width="640" height="240"></canvas></div><button type="button" class="btn btn-ghost btn-sm" data-a="ot-sigclear" style="margin-top:8px">↺ Limpiar firma</button>
     <div class="otgrid" style="margin-top:10px"><div class="fg"><label class="f">Nombre</label><input class="inp" id="cfnom" value="${esc(d.nomCli||S.user.nombre||'')}"></div><div class="fg"><label class="f">Cargo</label><input class="inp" id="cfcar" value="${esc(d.cargoCli||S.user.cargo||'')}" placeholder="Ej. Tecnólogo médico"></div></div>`,
     `<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" data-a="conf-enviar">${ic('check')} Firmar y confirmar</button>`);
 }
@@ -4022,7 +4022,7 @@ function OTForm(){
     <div class="otgrid"><div><label class="f">Ingeniero (automática)</label><div class="sigbox">${fi?`<img src="${fi}" alt="Firma ingeniero" style="max-height:90px">`:'<span class="chip red">Sube tu firma en «Mis servicios»</span>'}</div><div class="sub" style="font-size:12.5px;text-align:center">${esc(S.user.nombre)}</div></div></div>
   `:`<div class="otsec">7 · Firmas</div>
     <div class="otgrid"><div><label class="f">Ingeniero (automática)</label><div class="sigbox">${fi?`<img src="${fi}" alt="Firma ingeniero" style="max-height:90px">`:'<span class="chip red">Sube tu firma en «Mis servicios»</span>'}</div><div class="sub" style="font-size:12.5px;text-align:center">${esc(S.user.nombre)}</div></div>
-      <div><label class="f">Cliente (firma con el dedo o mouse)</label><div class="sigbox"><canvas id="sigc" width="640" height="240"></canvas></div><button type="button" class="linkbtn" data-a="ot-sigclear">Borrar firma</button></div></div>
+      <div><label class="f">Cliente (firma con el dedo o mouse)</label><div class="sigbox"><canvas id="sigc" width="640" height="240"></canvas></div><button type="button" class="btn btn-ghost btn-sm" data-a="ot-sigclear" style="margin-top:8px">↺ Limpiar firma</button></div></div>
     <div class="otgrid"><div class="fg"><label class="f">Nombre de quien recibe</label><input class="inp" name="nomCli" value="${esc(d.nomCli)}" required></div><div class="fg"><label class="f">Cargo</label><input class="inp" name="cargoCli" value="${esc(d.cargoCli)}" placeholder="Ej. Tecnólogo médico"></div><div class="fg"><label class="f">DNI (opcional)</label><input class="inp" name="dniCli" value="${esc(d.dniCli)}" inputmode="numeric"></div></div>
   `}
   </form>`,`<button class="btn btn-ghost" data-a="close">Cancelar</button><button class="btn btn-primary" data-a="ot-gen">${ic('pdf')} ${d.remoto?'Cerrar caso remoto y generar PDF':'Finalizar y generar PDF'}</button>`,true);
