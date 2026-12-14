@@ -1,0 +1,784 @@
+/**
+ * CONECTOR GALÉNICA PERÚ — Centro de Entrenamiento IVD
+ * Desarrollado por Altheia · Healthcare Intelligence
+ *
+ * Qué hace:
+ *  1. Guarda instituciones, usuarios con su código personal, ingresos y tickets en tu Google Drive.
+ *  2. Envía cada ticket nuevo al chat de guardia (Telegram y/o correo).
+ *  3. Guarda los videos, manuales, insertos y fotos que subes desde el panel.
+ *  4. Guarda el inventario de equipos por sede (series), sus cronogramas y documentos.
+ *  5. Protege el panel interno: solo el personal de Galénica (ADMIN_USERS) ve usuarios, códigos e ingresos.
+ *
+ * Propiedades del script (Configuración del proyecto → Propiedades del script):
+ *  PLATFORM_KEY       Clave del conector (la misma va en la plataforma)
+ *  GUARDIA_TELEFONO   Celular de guardia, ej. 51908911757
+ *  Canales de aviso (uno o varios):
+ *  TELEGRAM_TOKEN y TELEGRAM_CHAT_ID   Grupo de Telegram "Tickets Galénica" (recomendado)
+ *  ING_TELEGRAM_CHAT_ID / ING_CORREO (opcional) Chat y correo de ingeniería para los MP (si no, usa los de guardia)
+ *  GEMINI_API_KEY                      Asistente IA conversacional (clave gratuita de Google AI Studio)
+ *  GEMINI_MODEL (opcional)             Modelo a usar; si no se indica, se elige uno disponible
+ *  CALLMEBOT_APIKEY                    WhatsApp al celular de guardia vía CallMeBot
+ *  GUARDIA_CORREO                      Correo de guardia (Gmail en el celular) — gratis
+ */
+var P = PropertiesService.getScriptProperties();
+var FILE = 'galenica-plataforma-datos.json';
+
+function doGet() { return out_({ ok: true, servicio: 'Conector Galénica activo' }); }
+
+function doPost(e) {
+  var b = {};
+  try { b = JSON.parse((e.postData && e.postData.contents) || '{}'); } catch (err) { return out_({ ok: false, error: 'JSON inválido' }); }
+  if (!P.getProperty('PLATFORM_KEY') || b.key !== P.getProperty('PLATFORM_KEY')) return out_({ ok: false, error: 'Clave del conector incorrecta' });
+
+  // Acciones del panel interno: requieren sesión de administrador
+  var ADMIN = ['ping', 'load', 'save', 'save_clientes', 'reavisar', 'update_ticket', 'test_alert', 'upload', 'mp_hecho', 'mp_deshacer', 'mp_aviso', 'doc_ia_guardar', 'doc_ia_borrar', 'tk_evento', 'ot_num', 'ot_guardar', 'firma_guardar', 'staff_lista', 'tk_lista', 'cuentas_lista', 'cuenta_guardar', 'cuenta_eliminar', 'tk_eliminar', 'ot_eliminar', 'bitacora_lista', 'clave_cambiar', 'fcm_registrar', 'fcm_baja'];
+  if (ADMIN.indexOf(b.action) >= 0 && !sesion_(b.token)) return out_({ ok: false, error: 'Sesión vencida: vuelve a ingresar al panel', auth: true });
+  var PA = ADMIN.indexOf(b.action) >= 0 ? paisSesion_(b) : '';   // país con el que trabaja esta sesión (PE o CL)
+  if (b.action === 'upload') return out_(subir_(b));
+  if (b.action === 'chat') return out_(chat_(b));
+  if (b.action === 'voz') return out_(voz_(b));
+
+  // Las consultas (solo lectura) no hacen fila: se atienden en paralelo. Solo los guardados toman el candado.
+  var LEER = ['ping', 'public', 'load', 'tk_lista', 'staff_lista', 'buscar_manual', 'tickets_cliente', 'admin_login', 'cuentas_lista'];
+  var sinLock = LEER.indexOf(b.action) >= 0;
+  var lock = LockService.getScriptLock(); if (!sinLock) lock.waitLock(20000);
+  try {
+    var d = (b.action === 'ping' || b.action === 'public') ? {} : (load_() || {});   // ping y public no necesitan leer el archivo (más rápido)
+    switch (b.action) {
+      case 'admin_login': {
+        var st = staff_().filter(function (x) { return x.u === String(b.u || '').trim().toLowerCase() && x.p === b.p; })[0];
+        if (!st) return out_({ ok: false, error: 'Usuario o contraseña incorrectos' });
+        if (st.activo === false) return out_({ ok: false, error: 'Tu cuenta está desactivada. Habla con el administrador.' });
+        asegurarRecordatorio_();
+        var tok = Utilities.getUuid(); CacheService.getScriptCache().put('ses_' + tok, st.u, 21600);
+        var psL = paisStaff_(st), paL = psL === 'ALL' ? (b.pais === 'CL' ? 'CL' : 'PE') : (psL === 'CL' ? 'CL' : 'PE'), res = { ok: true, token: tok, nombre: st.nombre, rol: st.rol, pais: psL, cambiar: st.cambiar === true || CLAVES_INI_.indexOf(st.p) >= 0 };
+        if (b.conDatos) {   // una sola llamada: ingreso + datos (ahorra una espera)
+          var vdl = file_() ? vista_(d, paL) : null;
+          if (vdl && esTec_(st)) { vdl.tickets = (vdl.tickets || []).filter(function (x) { return esMio_(x, st); }); vdl.ots = (vdl.ots || []).filter(function (x) { return esMio_(x, st); }); }
+          res.data = vdl; res.version = 22; res.paisVista = paL; res.conDatos = true;
+        }
+        return out_(res);
+      }
+      case 'public':
+        // Solo el contenido del portal (sin usuarios, códigos ni ingresos)
+        // Sin ingresar no se entrega nada: el contenido se recibe al iniciar sesión (según la institución del usuario)
+        return out_({ ok: true, data: {} });
+      case 'ping':
+        return out_({ ok: true, version: 22, ia: !!P.getProperty('GEMINI_API_KEY'), alertas: canales_(), telefono: P.getProperty('GUARDIA_TELEFONO') || '', datos: !!file_() });
+      case 'load':
+        var vd = file_() ? vista_(d, PA) : null, stL = staffSes_(b);
+        if (vd && esTec_(stL)) { vd.tickets = (vd.tickets || []).filter(function (x) { return esMio_(x, stL); }); vd.ots = (vd.ots || []).filter(function (x) { return esMio_(x, stL); }); }
+        return out_({ ok: true, version: 22, pais: PA, data: vd });
+      case 'save_clientes':
+        d.clientes = mezcla_(d, 'clientes', b.clientes, PA); if (b.usuarios) d.usuarios = mezcla_(d, 'usuarios', b.usuarios, PA); save_(d); return out_({ ok: true });
+      case 'login': {
+        // El nombre y el código personal deben coincidir con un usuario registrado
+        var cod = String(b.codigo || '').trim().toUpperCase();
+        var u = (d.usuarios || []).filter(function (x) { return String(x.codigo).toUpperCase() === cod; })[0];
+        var c = u ? (d.clientes || []).filter(function (x) { return x.id === u.clienteId; })[0] : null;
+        var motivo = (!u || nombre_(u.nombre) !== nombre_(b.nombre)) ? 'Nombre o código incorrecto'
+          : (!u.activo ? 'Usuario suspendido' : (!c || !c.activo ? 'Institución suspendida' : ''));
+        d.accesos = [{ fecha: b.fecha, nombre: b.nombre, institucion: (c && motivo.indexOf('Nombre') !== 0) ? c.nombre : '—', codigo: cod, ok: !motivo, motivo: motivo || undefined, pais: c ? pais_(c, d) : undefined }]
+          .concat(d.accesos || []).slice(0, 3000);
+        save_(d);
+        if (motivo) return out_({ ok: false, motivo: motivo });
+        var mismos = function (x) { return nombre_(x.institucion || x.cliente) === nombre_(c.nombre); };
+        var vp = vista_(d, pais_(c, d));
+        return out_({ ok: true, nombre: u.nombre, institucion: c.nombre, celular: u.celular || '', cargo: u.cargo || '', equipos: vp.equipos, recursos: vp.recursos, kb: vp.kb,
+          certificados: (d.certificados || []).filter(mismos), tickets: (d.tickets || []).filter(mismos).slice(0, 50),
+          series: (d.series || []).filter(function (x) { return x.clienteId === c.id || nombre_(x.institucion) === nombre_(c.nombre); }) });
+      }
+      case 'doc_ia_guardar': {
+        // Manual subido por Galénica: se guarda su texto por página (la IA responde solo con esto y con la base aprobada)
+        var dm = b.doc || {}; dm.pais = PA; var pags = (b.paginas || []).map(function (x) { return { p: +x.p || 0, t: String(x.t || '').slice(0, 6000) }; });
+        var nomA = 'ia-doc-' + String(dm.id || '').replace(/[^\w-]/g, '') + '.json', fo = carpeta_(), itA = fo.getFilesByName(nomA);
+        if (itA.hasNext()) itA.next().setContent(JSON.stringify(pags)); else fo.createFile(nomA, JSON.stringify(pags), 'application/json');
+        var meta = { id: String(dm.id), nombre: String(dm.nombre || '').slice(0, 160), pais: PA, equipoId: String(dm.equipoId || '*'), paginas: +dm.paginas || pags.length, conTexto: pags.length, fecha: String(dm.fecha || ''), url: String(dm.url || ''), estado: 'Listo' };
+        d.docsIA = [meta].concat((d.docsIA || []).filter(function (x) { return x.id !== meta.id && !(x.nombre === meta.nombre && x.equipoId === meta.equipoId); }));
+        save_(d); return out_({ ok: true, doc: meta });
+      }
+      case 'doc_ia_borrar': {
+        var nomB = 'ia-doc-' + String(b.id || '').replace(/[^\w-]/g, '') + '.json', itB = carpeta_().getFilesByName(nomB);
+        while (itB.hasNext()) itB.next().setTrashed(true);
+        d.docsIA = (d.docsIA || []).filter(function (x) { return x.id !== b.id; }); save_(d); return out_({ ok: true });
+      }
+      case 'buscar_manual':
+        return out_({ ok: true, resultados: buscarManual_(d, b.equipoId, b.q) });
+      case 'vistas': {
+        // Lo que ven los usuarios del portal (videos, manuales, cronogramas, informes…) para medir el uso de la capacitación
+        var evs = (b.eventos || []).slice(0, 50).map(function (e) { var uv = (d.usuarios || []).filter(function (x) { return nombre_(x.nombre) === nombre_(e.u); })[0];
+          return { pais: uv ? pais_(uv, d) : 'PE', f: String(e.f || '').slice(0, 16), u: String(e.u || '').slice(0, 80), s: String(e.s || '').slice(0, 120), t: String(e.t || '').slice(0, 40), i: String(e.i || '').slice(0, 120), e: e.e ? String(e.e).slice(0, 80) : undefined }; });
+        d.vistas = (d.vistas || []).concat(evs); if (d.vistas.length > 15000) d.vistas = d.vistas.slice(-15000);
+        save_(d); return out_({ ok: true, n: evs.length });
+      }
+      case 'tickets_cliente': {
+        // Seguimiento para el cliente: valida nombre + código y devuelve solo los tickets de su institución
+        var cc = String(b.codigo || '').trim().toUpperCase();
+        var uc = (d.usuarios || []).filter(function (x) { return String(x.codigo).toUpperCase() === cc && nombre_(x.nombre) === nombre_(b.nombre) && x.activo; })[0];
+        var ci = uc ? (d.clientes || []).filter(function (x) { return x.id === uc.clienteId && x.activo; })[0] : null;
+        if (!ci) return out_({ ok: false, error: 'No autorizado' });
+        var lt = (d.tickets || []).filter(function (x) { return nombre_(x.institucion || x.cliente) === nombre_(ci.nombre); }).slice(0, 60).map(function (x) {
+          if (!x.remoto || x.conf !== 'pendiente' || !x.otId) return x;
+          var ot = (d.ots || []).filter(function (o) { return o.id === x.otId; })[0];   // para que el PDF se rehaga con la firma del cliente
+          if (!ot) return x;
+          var cp = JSON.parse(JSON.stringify(x)); cp._ot = ot; cp._firmaIng = (d.firmas || {})[ot.ingU] || ''; return cp;
+        });
+        return out_({ ok: true, tickets: lt });
+      }
+      case 'tk_conforme': {
+        // Conformidad del cliente a una atención remota (desde su portal): ok = queda resuelto · no = reabre el ticket
+        var cc2 = String(b.codigo || '').trim().toUpperCase();
+        var uc2 = (d.usuarios || []).filter(function (x) { return String(x.codigo).toUpperCase() === cc2 && nombre_(x.nombre) === nombre_(b.nombre) && x.activo; })[0];
+        var ci2 = uc2 ? (d.clientes || []).filter(function (x) { return x.id === uc2.clienteId && x.activo; })[0] : null;
+        if (!ci2) return out_({ ok: false, error: 'No autorizado' });
+        var tc = (d.tickets || []).filter(function (x) { return x.id === b.id && nombre_(x.institucion || x.cliente) === nombre_(ci2.nombre); })[0];
+        if (!tc || !tc.remoto) return out_({ ok: false, error: 'Ticket no encontrado' });
+        if (tc.conf !== 'pendiente') return out_({ ok: false, error: 'Este caso ya no espera conformidad' });
+        var ahora = Utilities.formatDate(new Date(), 'America/Lima', "yyyy-MM-dd'T'HH:mm");
+        tc.confNom = String(uc2.nombre || b.nombre).slice(0, 80); tc.confT = ahora;
+        if (b.res === 'no') { tc.conf = 'no'; tc.estado = 'En atención'; tc.fase = 1; tc.cerrado = ''; tc.track = (tc.track || []).concat([{ f: 1, t: ahora, por: 'Cliente: el problema continúa' }]); }
+        else {
+          tc.conf = 'ok'; if (b.nomFirma) tc.confNom = String(b.nomFirma).slice(0, 80);
+          var pdfUrl = '';
+          if (b.pdf && String(b.pdf).length < 3500000) { var rp = subir_({ data: b.pdf, mime: 'application/pdf', nombre: String(tc.otId || tc.id) + '-firmada.pdf' }); if (rp.ok) pdfUrl = rp.url; }
+          if (pdfUrl) tc.otPdf = pdfUrl;
+        }
+        (d.ots || []).forEach(function (o) { if (o.id === tc.otId) { o.conf = tc.conf; o.confNom = tc.confNom; o.confT = ahora; if (tc.conf === 'ok') { o.nomCli = tc.confNom; o.cargoCli = String(b.cargo || '').slice(0, 80); o.firmado = true; if (tc.otPdf) o.pdf = tc.otPdf; } } });
+        save_(d); return out_({ ok: true, conf: tc.conf, url: tc.otPdf || '' });
+      }
+      case 'tk_evento': {
+        // Avance del servicio: 1 asignado · 2 aceptado · 3 en camino · 4 llegó · 5 finalizado
+        var te = (d.tickets || []).filter(function (x) { return x.id === b.id; })[0];
+        if (!te || pais_(te, d) !== PA) return out_({ ok: false, error: 'Ticket no encontrado' });
+        if (esTec_(staffSes_(b)) && !esMio_(te, staffSes_(b))) return out_({ ok: false, error: 'Ese caso no está asignado a ti' });
+        var fz = +b.fase; te.fase = fz;
+        te.track = (te.track && te.track.length ? te.track : [{ f: 0, t: String(te.fecha || '') + 'T' + String(te.hora || '00:00') }]).concat([{ f: fz, t: String(b.t || '').slice(0, 16), por: String(b.por || '').slice(0, 80) }]);
+        var ex = b.extra || {}; ['ing', 'ingU', 'otId', 'otPdf', 'remoto', 'conf', 'confNom', 'confCargo', 'confNota', 'confDesde'].forEach(function (k) { if (ex[k] !== undefined) te[k] = String(ex[k]).slice(0, 400); });
+        if (fz === 5) { te.estado = 'Cerrado'; te.cerrado = Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd'); te.resueltoPor = te.remoto ? 'Galénica (remoto)' : 'Galénica'; }
+        else if (te.estado === 'Abierto' && fz >= 1) te.estado = 'En atención';
+        save_(d); return out_({ ok: true });
+      }
+      case 'ot_num': d.otSeq = (d.otSeq || 0) + 1; save_(d); return out_({ ok: true, n: d.otSeq });
+      case 'ot_guardar': {
+        var ot = b.ot || {}; if (!ot.id) return out_({ ok: false, error: 'OT sin número' });
+        ot.pais = PA;
+        var stO = staffSes_(b);
+        if (esTec_(stO)) {
+          var prevO = (d.ots || []).filter(function (x) { return x.id === ot.id; })[0];
+          if (prevO && !esMio_(prevO, stO)) return out_({ ok: false, error: 'Esa OT no es tuya' });
+          ot.ing = stO.nombre; ot.ingU = stO.u;
+        }
+        d.ots = d.ots || []; var ix = -1; d.ots.forEach(function (x, i) { if (x.id === ot.id) ix = i; });
+        if (ix >= 0) d.ots[ix] = ot; else d.ots.unshift(ot);
+        save_(d); return out_({ ok: true });
+      }
+      case 'firma_guardar': {
+        d.firmas = d.firmas || {}; d.firmas[String(b.u || '').slice(0, 40)] = String(b.firma || '').slice(0, 120000);
+        save_(d); return out_({ ok: true });
+      }
+      case 'tk_lista':
+        // Lista liviana para los avisos de casos nuevos del personal
+        var stT = staffSes_(b);
+        return out_({ ok: true, tickets: (d.tickets || []).filter(function (x) { return pais_(x, d) === PA && (!esTec_(stT) || esMio_(x, stT)); }).slice(0, 150).map(function (t) { return { id: t.id, cliente: t.cliente || t.institucion, estado: t.estado, prioridad: t.prioridad, fecha: t.fecha, hora: t.hora, sintoma: String(t.sintoma || '').slice(0, 140), ing: t.ing, ingU: t.ingU, fase: t.fase, origen: t.origen, resueltoPor: t.resueltoPor }; }) });
+      case 'cuentas_lista': return out_(cuentasLista_(b));
+      case 'bitacora_lista': return out_(bitacoraLista_(b));
+      case 'clave_cambiar': return out_(claveCambiar_(b));
+      case 'cuenta_guardar': return out_(cuentaGuardar_(b));
+      case 'cuenta_eliminar': return out_(cuentaEliminar_(b));
+      case 'tk_eliminar': case 'ot_eliminar': {
+        // Solo el Administrador elimina tickets u órdenes de trabajo (del país de su sesión)
+        var meE = staffSes_(b); if (!meE || meE.rol !== 'Administrador') return out_({ ok: false, error: 'Solo el administrador puede eliminar' });
+        var colE = b.action === 'tk_eliminar' ? 'tickets' : 'ots', antes = (d[colE] || []).length;
+        d[colE] = (d[colE] || []).filter(function (x) { return !(x.id === b.id && pais_(x, d) === PA); });
+        if (d[colE].length === antes) return out_({ ok: false, error: 'No encontrado' });
+        bita_(meE, 'Eliminó ' + (b.action === 'tk_eliminar' ? 'el ticket ' : 'la OT ') + String(b.id || '').slice(0, 20));
+        save_(d); return out_({ ok: true });
+      }
+      case 'staff_lista':
+        return out_({ ok: true, staff: staff_().filter(function (x) { var sp = paisStaff_(x); return x.activo !== false && (sp === 'ALL' || sp === PA); }).map(function (x) { return { u: x.u, nombre: x.nombre, rol: x.rol }; }) });
+      case 'ticket_ia': {
+        // Caso resuelto por el Asistente IA: se guarda como ticket CERRADO automáticamente y NO se avisa a guardia
+        var ti = b.ticket || {}; d.seq = (d.seq || 300) + 1;
+        var nt = { pais: pais_({ cliente: ti.cliente }, d), id: 'TK-' + d.seq, cliente: String(ti.cliente || '').slice(0, 120), usuario: String(ti.usuario || '').slice(0, 80), equipoId: String(ti.equipoId || '').slice(0, 80),
+          sintoma: String(ti.sintoma || '').slice(0, 500), prioridad: String(ti.prioridad || 'Media').slice(0, 10), estado: 'Cerrado', fecha: String(ti.fecha || '').slice(0, 10),
+          hora: String(ti.hora || '').slice(0, 12), cerrado: String(ti.cerrado || ti.fecha || '').slice(0, 10), origen: 'Asistente IA', diag: String(ti.diag || '').slice(0, 120),
+          pasos: String(ti.pasos || '').slice(0, 200), resueltoPor: 'IA' };
+        d.tickets = d.tickets || []; d.tickets.unshift(nt); save_(d);
+        return out_({ ok: true, ticket: nt });
+      }
+      case 'ia_resuelto': {
+        // Caso resuelto por el Asistente IA sin visita técnica (para los indicadores de ahorro)
+        var ev = b.evento || {};
+        d.iaLog = d.iaLog || [];
+        d.iaLog.push({ fecha: String(ev.fecha || '').slice(0, 10), inst: String(ev.inst || '').slice(0, 120), equipoId: String(ev.equipoId || '').slice(0, 80), titulo: String(ev.titulo || '').slice(0, 120) });
+        if (d.iaLog.length > 5000) d.iaLog = d.iaLog.slice(-5000);
+        save_(d); return out_({ ok: true });
+      }
+      case 'fcm_registrar': {
+        return out_({ ok: fcmReg_((staffSes_(b) || {}).u, String(b.fcm || '')) });
+      }
+      case 'fcm_baja': {
+        var mb = fcmMapa_(), tk = String(b.fcm || '');
+        Object.keys(mb).forEach(function (x) { mb[x] = (mb[x] || []).filter(function (t) { return t !== tk; }); if (!mb[x].length) delete mb[x]; });
+        fcmGuardar_(mb); return out_({ ok: true });
+      }
+      case 'ticket': {
+        var t = b.ticket; d.seq = (d.seq || 300) + 1; t.id = 'TK-' + d.seq; t.pais = pais_({ cliente: t.cliente || t.institucion }, d);
+        // Fotos del reporte (máx. 2, opcionales): van a Drive y el ticket solo guarda el enlace
+        var fz = [];
+        (b.fotos || []).slice(0, 2).forEach(function (p, i) {
+          try { var m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(String(p.d || ''));
+            if (!m || m[2].length > 450000) return;
+            var r = subir_({ data: m[2], mime: m[1], nombre: t.id + '-foto' + (i + 1) + '.jpg' });
+            if (r.ok) fz.push({ id: r.id, url: r.url, img: r.img }); } catch (e) {}
+        });
+        if (fz.length) t.fotos = fz; else delete t.fotos;
+        // Si el ticket llega sin celular, se toma el registrado del usuario
+        if (!t.contacto) {
+          var us = (d.usuarios || []).filter(function (x) { return nombre_(x.nombre) === nombre_(t.usuario); })[0];
+          if (us && us.celular) t.contacto = us.celular;
+        }
+        var txt = String(b.alerta || '').split('TK-NUEVO').join(t.id);
+        if (fz.length) txt += '\n📷 ' + fz.length + ' foto(s) adjunta(s): míralas en el panel';
+        if (txt.indexOf('Celular') < 0) txt += '\n📞 Celular del licenciado: ' + (t.contacto || 'no registrado');
+        t.alerta = avisarGuardia_(txt, t.pais);
+        try { fcmNuevo_(t); } catch (e) {}
+        d.tickets = [t].concat(d.tickets || []).slice(0, 2000); save_(d);
+        return out_({ ok: true, ticket: t });
+      }
+      case 'reavisar': {
+        var tk = (d.tickets || []).filter(function (x) { return x.id === b.id; })[0];
+        if (tk && pais_(tk, d) !== PA) return out_({ ok: false, error: 'Ticket no encontrado' });
+        var al = avisarGuardia_('🔁 RECORDATORIO\n' + String(b.alerta || ''), tk ? pais_(tk, d) : PA);
+        if (tk) { tk.alerta = al; save_(d); }
+        return out_({ ok: true, alerta: al });
+      }
+      case 'update_ticket': {
+        var tu = (d.tickets || []).filter(function (x) { return x.id === b.id && pais_(x, d) === PA; })[0];
+        if (tu && esTec_(staffSes_(b)) && !esMio_(tu, staffSes_(b))) return out_({ ok: false, error: 'Ese caso no está asignado a ti' });
+        var ingAntes = tu ? String(tu.ingU || '') : '';
+        if (tu) { for (var k in (b.fields || {})) tu[k] = b.fields[k]; save_(d); }
+        try { if (tu && tu.ingU && String(tu.ingU) !== ingAntes) fcmEnviar_([String(tu.ingU)], 'Te asignaron ' + tu.id, [tu.cliente || tu.institucion, String(tu.sintoma || '').slice(0, 70)].filter(String).join(' · '), tu.id + 'a', tu.id); } catch (e) {}
+        return out_({ ok: !!tu });
+      }
+      case 'save': {
+        // Guarda una colección completa (contenido del portal)
+        var permitidas = ['clientes', 'usuarios', 'recursos', 'equipos', 'certificados', 'kb', 'config', 'series', 'checklists', 'fichas', 'kits', 'proyectos', 'tareas'];
+        if (permitidas.indexOf(b.coleccion) < 0) return out_({ ok: false, error: 'Colección no permitida' });
+        var tareasAntes = b.coleccion === 'tareas' ? (d.tareas || []).slice() : null;
+        d[b.coleccion] = Array.isArray(b.items) ? mezcla_(d, b.coleccion, b.items, PA) : b.items; save_(d);
+        try { if (tareasAntes && Array.isArray(b.items)) fcmTareas_(tareasAntes, b.items, staffSes_(b)); } catch (e) {}
+        return out_({ ok: true });
+      }
+      case 'mp_hecho': {
+        // Marca un mantenimiento preventivo como culminado y avisa a ingeniería
+        var sh = (d.series || []).filter(function (x) { return x.serie === b.serie && pais_(x, d) === PA; })[0];
+        if (!sh) return out_({ ok: false, error: 'Serie no encontrada' });
+        sh.mpHechos = sh.mpHechos || {}; sh.mpHechos[b.mes] = b.registro || {};
+        if (b.docs) sh.docs = b.docs;
+        save_(d);
+        var al = avisarIng_(textoCulminado_(d, sh, b.mes, b.registro || {}));
+        return out_({ ok: true, alerta: al });
+      }
+      case 'mp_deshacer': {
+        var su = (d.series || []).filter(function (x) { return x.serie === b.serie && pais_(x, d) === PA; })[0];
+        if (su && su.mpHechos) { delete su.mpHechos[b.mes]; save_(d); }
+        return out_({ ok: true });
+      }
+      case 'mp_aviso': {
+        var ag = agendaMP_(vista_(d, PA), new Date());
+        return out_({ ok: true, total: ag.total, vencidos: ag.vencidos, alerta: avisarIng_(ag.texto) });
+      }
+      case 'test_alert':
+        return out_({ ok: true, alerta: avisarGuardia_('✅ Prueba de la plataforma Galénica: aquí llegarán todos los tickets de averías que generen los usuarios.') });
+    }
+    return out_({ ok: false, error: 'Acción desconocida' });
+  } catch (err) {
+    return out_({ ok: false, error: String(err.message || err) });
+  } finally { if (!sinLock) lock.releaseLock(); }
+}
+
+/* Personal de Galénica que entra al panel interno.
+   Para cambiar usuarios o contraseñas crea la propiedad ADMIN_USERS con este formato:
+   [{"u":"jmunoz","p":"NuevaClave","nombre":"Jhonatan Muñoz C.","rol":"Administrador"}] */
+function staff_() {
+  try { var j = JSON.parse(P.getProperty('ADMIN_USERS') || 'null'); if (j && j.length) return semillaStaff_(j); } catch (e) {}
+  return semillaStaff_([{ u: 'jmunoz', p: 'galenica2026', nombre: 'Jhonatan Muñoz C.', rol: 'Administrador', pais: 'ALL' },
+          { u: 'admin.peru', p: 'peru2026', nombre: 'Administrador Perú', rol: 'Administrador', pais: 'PE' },
+          { u: 'admin.chile', p: 'chile2026', nombre: 'Administrador Chile', rol: 'Administrador', pais: 'CL' },
+          { u: 'tecnico', p: 'ivd2026', nombre: 'Técnico de Campo', rol: 'Técnico', pais: 'PE' },
+          { u: 'tecnico.chile', p: 'ivd2026cl', nombre: 'Técnico de Campo Chile', rol: 'Técnico', pais: 'CL' },
+          { u: 'lburgos', p: 'galenica2026', nombre: 'L. Burgos', rol: 'Técnico', pais: 'PE' },
+          { u: 'galperu', p: 'galenica2026', nombre: 'Galénica Perú', rol: 'Supervisor', pais: 'PE' },
+          { u: 'galchile', p: 'galenica2026', nombre: 'Galénica Chile', rol: 'Supervisor', pais: 'CL' }]);
+}
+/* Cuentas de arranque: si faltan en la lista guardada (ADMIN_USERS) se agregan; una vez guardadas se administran desde «Cuentas del personal». */
+function semillaStaff_(l) {
+  var base = [{ u: 'lburgos', p: 'galenica2026', nombre: 'L. Burgos', rol: 'Técnico', pais: 'PE' },
+              { u: 'galperu', p: 'galenica2026', nombre: 'Galénica Perú', rol: 'Supervisor', pais: 'PE' },
+              { u: 'galchile', p: 'galenica2026', nombre: 'Galénica Chile', rol: 'Supervisor', pais: 'CL' }];
+  var borr = []; try { borr = JSON.parse(P.getProperty('STAFF_BORRADOS') || '[]'); } catch (e) {}
+  base.forEach(function (b) { if (borr.indexOf(b.u) < 0 && !l.some(function (x) { return x.u === b.u; })) l.push(b); });
+  return l;
+}
+/* País de cada usuario del panel: ALL = general (elige Perú o Chile), PE, CL. Sin dato: jmunoz = general, el resto Perú. */
+function paisStaff_(st) { return st.pais || (st.u === 'jmunoz' ? 'ALL' : 'PE'); }
+function paisSesion_(b) {
+  var u = CacheService.getScriptCache().get('ses_' + b.token), st = staff_().filter(function (x) { return x.u === u; })[0];
+  if (!st) return 'PE';
+  var p = paisStaff_(st);
+  return p === 'ALL' ? (b.pais === 'CL' ? 'CL' : 'PE') : (p === 'CL' ? 'CL' : 'PE');
+}
+/* ---------- Separación por país: los datos de cada país nunca se mezclan ---------- */
+function pais_(x, d) {
+  if (x && x.pais) return x.pais;
+  var c = null;
+  if (x && x.clienteId) c = (d.clientes || []).filter(function (k) { return k.id === x.clienteId; })[0];
+  else { var n = nombre_((x && (x.institucion || x.cliente || x.inst)) || ''); if (n) c = (d.clientes || []).filter(function (k) { return nombre_(k.nombre) === n; })[0]; }
+  if (c) return c.pais || 'PE';
+  if (x && x.equipoId && x.equipoId !== '*') { var e = (d.equipos || []).filter(function (k) { return k.id === x.equipoId; })[0]; if (e && e.pais) return e.pais; }
+  return 'PE';
+}
+function vista_(d, P) {
+  var o = {};
+  for (var k in d) { var v = d[k]; o[k] = Array.isArray(v) ? v.filter(function (x) { return pais_(x, d) === P; }) : v; }
+  var f = {}; staff_().forEach(function (s) { var sp = paisStaff_(s); if ((sp === 'ALL' || sp === P) && d.firmas && d.firmas[s.u]) f[s.u] = d.firmas[s.u]; });
+  o.firmas = f; delete o.seq; delete o.otSeq; return o;
+}
+/* Guarda en la colección solo lo del país de la sesión y conserva intacto lo del otro país */
+function mezcla_(d, col, items, P) {
+  var otros = (d[col] || []).filter(function (x) { return pais_(x, d) !== P; });
+  var nuevos = (items || []).map(function (x) { x.pais = P; return x; });
+  return nuevos.concat(otros);
+}
+/* Usuario del panel de la sesión y si es Técnico (solo ve y toca lo suyo) */
+function staffSes_(b) { var u = CacheService.getScriptCache().get('ses_' + b.token); return staff_().filter(function (x) { return x.u === u; })[0] || null; }
+function esTec_(st) { return false; }   // todo el personal de Galénica (técnicos, coordinadores y administradores) ve y edita todo
+function esMio_(x, st) { return !!x && !!st && (x.ingU === st.u || (x.ing && nombre_(x.ing) === nombre_(st.nombre))); }
+function sesion_(tok) {
+  // Sesión deslizante: cada uso válido la renueva 6 h más (el panel abierto no se cierra)
+  if (!tok) return false;
+  var c = CacheService.getScriptCache(), u = c.get('ses_' + tok);
+  if (u && staff_().some(function (x) { return x.u === u && x.activo === false; })) { c.remove('ses_' + tok); return false; }   // cuenta desactivada: se cierra su sesión
+  if (u) c.put('ses_' + tok, u, 21600);
+  return !!u;
+}
+
+/* ---------- Cuentas del personal (solo Administrador): crear, editar, activar/desactivar, tipo de cuenta ---------- */
+var ROLES_ = ['Administrador', 'Supervisor', 'Técnico'];
+function cuentasLista_(b) {
+  var me = staffSes_(b); if (!me || me.rol !== 'Administrador') return { ok: false, error: 'Solo el administrador gestiona las cuentas' };
+  var pm = paisStaff_(me);
+  return { ok: true, cuentas: staff_().filter(function (x) { return pm === 'ALL' || paisStaff_(x) === pm; }).map(function (x) { return { u: x.u, nombre: x.nombre, rol: x.rol, pais: paisStaff_(x), activo: x.activo !== false }; }) };
+}
+function cuentaGuardar_(b) {
+  var me = staffSes_(b); if (!me || me.rol !== 'Administrador') return { ok: false, error: 'Solo el administrador gestiona las cuentas' };
+  var pm = paisStaff_(me), lista = staff_(), u = String(b.u || '').trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,30}$/.test(u)) return { ok: false, error: 'Usuario: 3 a 30 letras minúsculas, números, punto o guion' };
+  var ex = lista.filter(function (x) { return x.u === u; })[0];
+  if (ex && pm !== 'ALL' && paisStaff_(ex) !== pm) return { ok: false, error: 'No puedes editar una cuenta de otro país' };
+  if (b.soloEstado) {
+    if (!ex) return { ok: false, error: 'Cuenta no encontrada' };
+    if (ex.u === me.u && b.activo === false) return { ok: false, error: 'No puedes desactivar tu propia cuenta' };
+    ex.activo = b.activo !== false;
+    bita_(me, (ex.activo ? 'Activó' : 'Desactivó') + ' la cuenta ' + u);
+  } else {
+    var nombre = String(b.nombre || '').trim().replace(/\s+/g, ' ').slice(0, 80); if (!nombre) return { ok: false, error: 'Escribe el nombre' };
+    var rol = ROLES_.indexOf(b.rol) >= 0 ? b.rol : 'Técnico', pais = ['ALL', 'PE', 'CL'].indexOf(b.pais) >= 0 ? b.pais : 'PE', activo = b.activo !== false, p = String(b.p || '').trim();
+    if (pm !== 'ALL') pais = pm;
+    if (p && p.length < 6) return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres' };
+    if (!ex) {
+      if (!p) return { ok: false, error: 'Asigna una contraseña (mínimo 6 caracteres)' };
+      lista.push({ u: u, p: p, nombre: nombre, rol: rol, pais: pais, activo: activo, cambiar: true });
+      bita_(me, 'Creó la cuenta ' + u + ' (' + rol + ')');
+      try { var bo = JSON.parse(P.getProperty('STAFF_BORRADOS') || '[]').filter(function (x) { return x !== u; }); P.setProperty('STAFF_BORRADOS', JSON.stringify(bo)); } catch (e) {}
+    } else {
+      if (ex.u === me.u && (!activo || rol !== 'Administrador')) return { ok: false, error: 'No puedes desactivarte ni quitarte tu propio rol de administrador' };
+      ex.nombre = nombre; ex.rol = rol; ex.pais = pais; ex.activo = activo; if (p) { ex.p = p; ex.cambiar = true; }
+      bita_(me, 'Editó la cuenta ' + u + (p ? ' (nueva clave)' : '') + ' · ' + rol + (activo ? '' : ' · desactivada'));
+    }
+  }
+  if (!lista.some(function (x) { return x.rol === 'Administrador' && x.activo !== false; })) return { ok: false, error: 'Debe quedar al menos un administrador activo' };
+  P.setProperty('ADMIN_USERS', JSON.stringify(lista));
+  return { ok: true };
+}
+function cuentaEliminar_(b) {
+  var me = staffSes_(b); if (!me || me.rol !== 'Administrador') return { ok: false, error: 'Solo el administrador gestiona las cuentas' };
+  var pm = paisStaff_(me), lista = staff_(), u = String(b.u || '').trim().toLowerCase();
+  var ex = lista.filter(function (x) { return x.u === u; })[0];
+  if (!ex) return { ok: false, error: 'Cuenta no encontrada' };
+  if (ex.u === me.u) return { ok: false, error: 'No puedes eliminar tu propia cuenta' };
+  if (pm !== 'ALL' && paisStaff_(ex) !== pm) return { ok: false, error: 'No puedes eliminar una cuenta de otro país' };
+  var resto = lista.filter(function (x) { return x.u !== u; });
+  if (!resto.some(function (x) { return x.rol === 'Administrador' && x.activo !== false; })) return { ok: false, error: 'Debe quedar al menos un administrador activo' };
+  var borr = []; try { borr = JSON.parse(P.getProperty('STAFF_BORRADOS') || '[]'); } catch (e) {}
+  if (borr.indexOf(u) < 0) borr.push(u);
+  P.setProperty('STAFF_BORRADOS', JSON.stringify(borr));
+  P.setProperty('ADMIN_USERS', JSON.stringify(resto));
+  bita_(me, 'Eliminó la cuenta ' + u);
+  return { ok: true };
+}
+
+function nombre_(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
+
+/* ---------- Aviso al celular de guardia ---------- */
+function canales_() {
+  var c = [];
+  if (P.getProperty('CALLMEBOT_APIKEY')) c.push('WhatsApp');
+  if (P.getProperty('TELEGRAM_TOKEN')) c.push('Telegram');
+  if (P.getProperty('GUARDIA_CORREO')) c.push('Correo');
+  return c;
+}
+/* Cada país puede tener su propio canal: propiedades GUARDIA_TELEFONO_CL, TELEGRAM_CHAT_ID_CL y GUARDIA_CORREO_CL (si no existen usa las generales) */
+function pp_(k, pais) { return (pais && pais !== 'PE' && P.getProperty(k + '_' + pais)) || P.getProperty(k); }
+function avisarGuardia_(texto, pais) {
+  var res = {}, tel = String(pp_('GUARDIA_TELEFONO', pais) || '').replace(/\D/g, '');
+  if (P.getProperty('CALLMEBOT_APIKEY'))
+    res.whatsapp = hit_('https://api.callmebot.com/whatsapp.php?phone=' + tel + '&text=' + encodeURIComponent(texto) + '&apikey=' + P.getProperty('CALLMEBOT_APIKEY'));
+  if (P.getProperty('TELEGRAM_TOKEN'))
+    res.telegram = hit_('https://api.telegram.org/bot' + P.getProperty('TELEGRAM_TOKEN') + '/sendMessage',
+      { method: 'post', payload: { chat_id: pp_('TELEGRAM_CHAT_ID', pais), text: texto } });
+  if (pp_('GUARDIA_CORREO', pais)) {
+    try { MailApp.sendEmail(pp_('GUARDIA_CORREO', pais), String(texto).split('\n')[0] + ' ' + (String(texto).split('\n')[1] || ''), texto); res.correo = true; }
+    catch (e) { res.correo = false; }
+  }
+  return res;
+}
+function hit_(url, opt) {
+  try { var o = opt || {}; o.muteHttpExceptions = true; return UrlFetchApp.fetch(url, o).getResponseCode() < 300; }
+  catch (e) { return false; }
+}
+
+/* ---------- Control de mantenimientos preventivos (según cronogramas) ---------- */
+var MP_DESDE = '2026-11';   // los MP anteriores a este mes no se reportan como vencidos
+var MESES_ = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+var FREQ_ = { MP1: 1, MP3: 3, MP6: 6, MPA: 12 };
+function freqSerie_(s, d) {
+  if (s.frecuencia && s.frecuencia !== 'equipo') return s.frecuencia;
+  var e = (d.equipos || []).filter(function (x) { return x.id === s.equipoId; })[0];
+  return (e && e.frecuencia) || 'MP6';
+}
+function codeFor_(s, y, m, d) {
+  var k = y + '-' + m;
+  if (s.desinstalado && (y * 12 + m) > (+String(s.desinstalado).slice(0, 4) * 12 + +String(s.desinstalado).slice(5, 7))) return '';   // equipo desinstalado: sin MP
+  if (s.overrides && Object.prototype.hasOwnProperty.call(s.overrides, k)) return s.overrides[k];
+  if (!s.instalacion) return '';
+  var p = s.instalacion.split('-'), dif = (y - +p[0]) * 12 + (m - +p[1]);
+  if (dif === 0) return 'INST'; if (dif < 0) return '';
+  return cicloMP_(freqSerie_(s, d), dif);
+}
+/* Ciclo desde la instalación: cada 3 meses trimestral, a los 6 semestral, a los 9 trimestral, al año anual… El plan del equipo fija el menor que se hace. */
+function cicloMP_(plan, dif) {
+  if (dif <= 0) return '';
+  if (dif % 12 === 0) return 'MPA'; if (plan === 'MPA') return '';
+  if (dif % 6 === 0) return 'MP6'; if (plan === 'MP6') return '';
+  if (dif % 3 === 0) return 'MP3'; if (plan === 'MP3') return '';
+  return plan === 'MP1' ? 'MP1' : '';
+}
+function mpDelMes_(d, y, m) {
+  return (d.series || []).map(function (s) { return { s: s, c: codeFor_(s, y, m, d), y: y, m: m }; })
+    .filter(function (o) { return o.c && o.c !== 'INST'; })
+    .map(function (o) { o.hecho = o.s.mpHechos && o.s.mpHechos[y + '-' + m]; return o; });
+}
+function nomCli_(d, s) { var c = (d.clientes || []).filter(function (x) { return x.id === s.clienteId; })[0]; return c ? c.nombre : (s.institucion || '—'); }
+function nomEq_(d, s) { var e = (d.equipos || []).filter(function (x) { return x.id === s.equipoId; })[0]; return e ? e.marca + ' ' + e.modelo : s.equipoId; }
+function agruparPorCliente_(d, lista, fmt) {
+  var g = {}; lista.forEach(function (o) { var c = nomCli_(d, o.s); (g[c] = g[c] || []).push(o); });
+  return Object.keys(g).sort().map(function (c) { return '🏥 ' + c + '\n' + g[c].map(fmt).join('\n'); }).join('\n\n');
+}
+function agendaMP_(d, hoy) {
+  var tz = 'America/Lima', y = +Utilities.formatDate(hoy, tz, 'yyyy'), m = +Utilities.formatDate(hoy, tz, 'M');
+  var mes = mpDelMes_(d, y, m), pend = mes.filter(function (o) { return !o.hecho; });
+  var desde = String((d.config && d.config.mpDesde) || MP_DESDE).split('-'), vy = +desde[0], vm = +desde[1], venc = [];
+  while (vy < y || (vy === y && vm < m)) {
+    mpDelMes_(d, vy, vm).filter(function (o) { return !o.hecho; }).forEach(function (o) { o.atraso = (y - vy) * 12 + (m - vm); venc.push(o); });
+    vm++; if (vm > 12) { vm = 1; vy++; }
+  }
+  var t = '📅 MANTENIMIENTOS PREVENTIVOS — ' + MESES_[m - 1].toUpperCase() + ' ' + y + '\nGalénica Perú · Ingeniería\n';
+  t += pend.length ? ('\nProgramados este mes: ' + pend.length + (mes.length > pend.length ? ' (ya culminados: ' + (mes.length - pend.length) + ')' : '') + '\n\n' +
+    agruparPorCliente_(d, pend, function (o) { return '   • ' + nomEq_(d, o.s) + ' · Serie ' + o.s.serie + ' · ' + o.c; }))
+    : '\n✅ No hay mantenimientos pendientes programados para este mes.';
+  if (venc.length) {
+    t += '\n\n🚨🚨 URGENTE — MP FUERA DE MES (' + venc.length + ')\nNo se culminaron en su mes programado:\n\n' +
+      agruparPorCliente_(d, venc, function (o) { return '   ⚠️ ' + nomEq_(d, o.s) + ' · Serie ' + o.s.serie + ' · ' + o.c + ' de ' + MESES_[o.m - 1] + ' ' + o.y + ' (' + o.atraso + ' mes' + (o.atraso > 1 ? 'es' : '') + ' de atraso)'; });
+  }
+  var ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1, sig = mpDelMes_(d, ny, nm).filter(function (o) { return !o.hecho; });
+  if (sig.length) t += '\n\n📆 PRÓXIMO MES — ' + MESES_[nm - 1].toUpperCase() + ' ' + ny + ' (' + sig.length + ')\nPara que lo vayan planificando:\n\n' +
+    agruparPorCliente_(d, sig, function (o) { return '   • ' + nomEq_(d, o.s) + ' · Serie ' + o.s.serie + ' · ' + o.c; });
+  t += '\n\n👉 Al terminar cada MP, márcalo como culminado en la plataforma: Servicio técnico → Control de MP.';
+  return { texto: t, total: pend.length, vencidos: venc.length };
+}
+function textoCulminado_(d, s, mes, r) {
+  var p = String(mes).split('-'), y = +p[0], m = +p[1], c = codeFor_(s, y, m, d);
+  var f = String(r.fecha || ''), tarde = f && (+f.slice(0, 4) * 12 + +f.slice(5, 7)) > (y * 12 + m);
+  return '✅ MP CULMINADO' + (tarde ? ' (fuera de mes)' : '') + '\n🏥 ' + nomCli_(d, s) + '\n🔬 ' + nomEq_(d, s) + ' · Serie ' + s.serie +
+    '\n🛠 ' + (c || 'MP') + ' programado: ' + MESES_[m - 1] + ' ' + y + '\n📆 Ejecutado: ' + (r.fecha || '—') + (r.por ? '\n👷 ' + r.por : '') + (r.nota ? '\n📝 ' + r.nota : '') + (r.docId ? '\n📎 Informe disponible para la sede' : '');
+}
+/* Canal de ingeniería: usa ING_TELEGRAM_CHAT_ID / ING_CORREO si existen; si no, el chat y correo de guardia */
+function avisarIng_(texto) {
+  var res = {}, chat = P.getProperty('ING_TELEGRAM_CHAT_ID') || P.getProperty('TELEGRAM_CHAT_ID'), mail = P.getProperty('ING_CORREO') || P.getProperty('GUARDIA_CORREO');
+  if (P.getProperty('TELEGRAM_TOKEN') && chat)
+    res.telegram = hit_('https://api.telegram.org/bot' + P.getProperty('TELEGRAM_TOKEN') + '/sendMessage', { method: 'post', payload: { chat_id: chat, text: texto } });
+  if (mail) { try { MailApp.sendEmail(mail, String(texto).split('\n')[0], texto); res.correo = true; } catch (e) { res.correo = false; } }
+  return res;
+}
+/* Se ejecuta todos los días a las 7 a. m. (activador). El día 1 envía la agenda del mes y los MP URGENTES. */
+function recordatorioMP() {
+  var hoy = new Date(), dia = +Utilities.formatDate(hoy, 'America/Lima', 'd'), mes = Utilities.formatDate(hoy, 'America/Lima', 'yyyy-MM');
+  if (dia <= 3) {
+    if (P.getProperty('MP_AVISO_MES') === mes) return;   // solo del 1 al 3 y una vez por mes (reintenta si el día 1 falló)
+    var d0 = load_() || {}, r = avisarIng_(agendaMP_(d0, hoy).texto);
+    if (r && (r.telegram || r.correo)) P.setProperty('MP_AVISO_MES', mes);
+    return;
+  }
+  // Recordatorio de MP por vencer: el día 15 y 7 días antes de terminar el mes
+  var ult = new Date(+mes.slice(0, 4), +mes.slice(5, 7), 0).getDate(), marca = dia === 15 ? 'M15' : (dia === ult - 6 ? 'M7' : '');
+  if (!marca || P.getProperty('MP_RECUERDO_' + marca) === mes) return;
+  var ag = agendaMP_(load_() || {}, hoy); if (!ag.total) return;
+  var r2 = avisarIng_('⏰ RECORDATORIO — Quedan ' + (ult - dia) + ' días del mes y faltan ' + ag.total + ' mantenimiento(s) preventivo(s) por culminar.\n\n' + ag.texto);
+  if (r2 && (r2.telegram || r2.correo)) P.setProperty('MP_RECUERDO_' + marca, mes);
+}
+/* Garantiza que el activador diario exista (se llama al iniciar sesión el personal). */
+function asegurarRecordatorio_() {
+  try {
+    var hay = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'recordatorioMP'; });
+    if (!hay) ScriptApp.newTrigger('recordatorioMP').timeBased().everyDays(1).atHour(7).inTimezone('America/Lima').create();
+  } catch (e) {}
+}
+/* Ejecuta esta función UNA vez desde el editor para activar el aviso mensual automático. */
+function instalarRecordatorios() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'recordatorioMP') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('recordatorioMP').timeBased().everyDays(1).atHour(7).inTimezone('America/Lima').create();
+  Logger.log('Recordatorio de MP activado: todos los días 7 a. m. (envía el día 1 de cada mes).');
+}
+
+/* ---------- Asistente IA conversacional (Gemini) ---------- */
+function chat_(b) {
+  var key = P.getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, sinIA: true, error: 'IA no configurada' };
+  var e = b.equipo || {}, em = b.emergencia || {};
+  var ultimas = (b.historial || []).filter(function (m) { return m.r === 'u'; }).slice(-2).map(function (m) { return m.t; }).join(' ');
+  var ext = []; try { ext = buscarManual_(load_() || {}, e.id || '', ultimas); } catch (x) {}
+  var sys = [
+    'Eres el asistente de soporte técnico de Galénica Perú para licenciados de laboratorio clínico.',
+    'Equipo del usuario: ' + (e.marca || '') + ' ' + (e.modelo || '') + ' (' + (e.nombre || e.area || '') + '). Institución: ' + (b.institucion || '') + '.',
+    'Conversa en español, de forma cálida, clara y breve. Es UNA conversación continua: usa lo que ya se dijo, no repitas la guía completa si ya la mostraste, responde exactamente a lo que pregunta y avanza hacia la solución.',
+    'Si falta información, haz UNA pregunta concreta (mensaje en pantalla, cuándo empezó, si afecta a todas las pruebas, qué pasos ya hizo).',
+    'Da solo pasos de nivel operador (los que el manual permite al usuario). Nunca indiques abrir cubiertas, tocar partes eléctricas, anular alarmas o seguridades, ni tareas de servicio técnico.',
+    'Seguridad del paciente primero: si hay control de calidad fuera de rango o riesgo alto, indica no entregar resultados afectados.',
+    'REGLA PRINCIPAL: responde SOLO con la BASE DE CONOCIMIENTO aprobada por Galénica y los EXTRACTOS DE MANUALES de abajo. No uses tu conocimiento general ni información de internet. Si la respuesta no está en esas fuentes, dilo con claridad ("No tengo esa solución en la información de Galénica") y pon escalar=true para que un ingeniero lo atienda con un ticket.',
+    'Si usas un extracto de manual, cita el manual y la página. Usa la BASE DE CONOCIMIENTO de Galénica como fuente principal. Si una guía aplica y aún no se mostró, pon su id en kb_id (la plataforma la mostrará como lista de pasos, así que en tu respuesta solo introdúcela en 1-2 frases). Si ya se mostró, refiérete a sus pasos por número.',
+    'Si no estás seguro, dilo; no inventes códigos de error ni valores.',
+    'Pon escalar=true cuando: el usuario ya hizo los pasos y sigue igual, requiere repuesto o servicio técnico, hay fuga, olor a quemado o riesgo eléctrico/biológico, o el usuario pide un ingeniero. En ese caso recomienda crear un ticket o llamar a la línea de emergencia ' + (em.tel || '') + (em.activa ? ' (activa ahora)' : ' (atiende L-V 6 p.m.-8:30 a.m., sáb, dom y feriados 24 h)') + '.',
+    'No pidas ni repitas datos de pacientes. Usa **negritas** con moderación y listas cortas con guiones. Máximo unas 120 palabras.',
+    'MATERIAL DISPONIBLE del equipo (puedes recomendarlo por su nombre): ' + ((b.materiales || []).join('; ') || 'ninguno cargado'),
+    'BASE DE CONOCIMIENTO APROBADA (JSON): ' + JSON.stringify(b.kb || []).slice(0, 30000),
+    'EXTRACTOS DE MANUALES DE GALÉNICA: ' + (ext.length ? ext.map(function (x) { return '[' + x.nombre + ', pág. ' + x.pag + '] ' + x.texto; }).join('\n') : 'ninguno relevante')
+  ].join('\n');
+  var contents = [];
+  (b.historial || []).slice(-20).forEach(function (m) {
+    var role = m.r === 'u' ? 'user' : 'model', txt = String(m.t || '').slice(0, 2500);
+    if (!txt) return;
+    if (contents.length && contents[contents.length - 1].role === role) contents[contents.length - 1].parts[0].text += '\n' + txt;
+    else contents.push({ role: role, parts: [{ text: txt }] });
+  });
+  while (contents.length && contents[0].role !== 'user') contents.shift();
+  if (!contents.length || contents[contents.length - 1].role !== 'user') return { ok: false, error: 'Sin pregunta' };
+  var body = { systemInstruction: { parts: [{ text: sys }] }, contents: contents,
+    generationConfig: { temperature: 0.3, maxOutputTokens: 2048, responseMimeType: 'application/json',
+      responseSchema: { type: 'OBJECT', properties: { respuesta: { type: 'STRING' }, kb_id: { type: 'STRING' }, escalar: { type: 'BOOLEAN' } }, required: ['respuesta'] } } };
+  var modelos = modelos_(key), ultimo = '';
+  for (var i = 0; i < modelos.length; i++) {
+    try {
+      var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/' + modelos[i] + ':generateContent',
+        { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(body), muteHttpExceptions: true });
+      var code = r.getResponseCode(); ultimo = code + ' ' + r.getContentText().slice(0, 200);
+      if (code !== 200) continue;
+      var j = JSON.parse(r.getContentText()), c = j.candidates && j.candidates[0];
+      var txt = c && c.content && c.content.parts ? c.content.parts.map(function (p) { return p.thought ? '' : (p.text || ''); }).join('') : '';
+      if (!txt) continue;
+      var o; try { o = JSON.parse(txt); } catch (x) { o = { respuesta: txt }; }
+      CacheService.getScriptCache().put('gem_ok', modelos[i], 21600);
+      return { ok: true, respuesta: o.respuesta || '', kb_id: o.kb_id || '', escalar: !!o.escalar, fuentes: ext.map(function (x) { return x.nombre + ' (pág. ' + x.pag + ')'; }), modelo: modelos[i].replace('models/', '') };
+    } catch (err) { ultimo = String(err); }
+  }
+  return { ok: false, error: 'La IA no respondió: ' + ultimo };
+}
+/* ---------- Voz (Gemini): texto→voz y voz→texto ---------- */
+function voz_(b) {
+  var key = P.getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, sinIA: true, error: 'IA no configurada' };
+  try {
+    if (b.modo === 'stt') {
+      if (!b.audio) return { ok: false, error: 'Sin audio' };
+      var mods = modelos_(key), ult = '';
+      for (var i = 0; i < mods.length; i++) {
+        var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/' + mods[i] + ':generateContent',
+          { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true,
+            payload: JSON.stringify({ contents: [{ parts: [{ text: 'Transcribe literalmente este audio en español (Perú). Devuelve SOLO el texto dicho, sin comillas ni comentarios. Si no hay voz clara, devuelve vacío.' }, { inline_data: { mime_type: String(b.mime || 'audio/webm').split(';')[0], data: b.audio } }] }], generationConfig: { temperature: 0 } }) });
+        ult = r.getResponseCode();
+        if (ult !== 200) continue;
+        var j = JSON.parse(r.getContentText()), c = j.candidates && j.candidates[0];
+        var t = c && c.content && c.content.parts ? c.content.parts.map(function (p) { return p.text || ''; }).join('').trim() : '';
+        return { ok: true, texto: t };
+      }
+      return { ok: false, error: 'No se pudo transcribir (' + ult + ')' };
+    }
+    var txt = String(b.texto || '').slice(0, 700); if (!txt) return { ok: false, error: 'Sin texto' };
+    var voz = P.getProperty('GEMINI_VOZ') || 'Kore', ms = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-flash-lite-preview-tts'], u2 = '';
+    for (var k = 0; k < ms.length; k++) {
+      var r2 = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + ms[k] + ':generateContent',
+        { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, muteHttpExceptions: true,
+          payload: JSON.stringify({ contents: [{ parts: [{ text: 'Lee en español de Perú, con tono cálido, claro y natural: ' + txt }] }],
+            generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voz } } } } }) });
+      u2 = r2.getResponseCode() + ' ' + r2.getContentText().slice(0, 120);
+      if (r2.getResponseCode() !== 200) continue;
+      var j2 = JSON.parse(r2.getContentText()), p2 = j2.candidates && j2.candidates[0] && j2.candidates[0].content && j2.candidates[0].content.parts;
+      var d = p2 && p2[0] && p2[0].inlineData && p2[0].inlineData.data;
+      if (d) return { ok: true, pcm: d, rate: 24000 };
+    }
+    return { ok: false, error: 'Voz no disponible: ' + u2 };
+  } catch (err) { return { ok: false, error: String(err) }; }
+}
+/* ---------- Búsqueda en los manuales subidos por Galénica (sin internet) ---------- */
+var STOPM_ = 'para como esta este esto pero cuando donde tiene sale salir equipo tengo hace hacer porque desde hasta sobre entre cada todo todos todas tienen favor ayuda problema error'.split(' ');
+function tokQ_(q) {
+  var out = [], seen = {};
+  nombre_(q).split(/[^a-z0-9-]+/).forEach(function (t) { if (((t.length >= 4 && STOPM_.indexOf(t) < 0) || (/\d/.test(t) && t.length >= 2)) && !seen[t]) { seen[t] = 1; out.push(t); } });
+  return out;
+}
+function buscarManual_(d, eq, q) {
+  var tk = tokQ_(q || ''); if (!tk.length) return [];
+  var docs = (d.docsIA || []).filter(function (x) { return x.equipoId === eq || x.equipoId === '*'; }), fo = carpeta_(), res = [];
+  docs.forEach(function (dm) {
+    var it = fo.getFilesByName('ia-doc-' + String(dm.id).replace(/[^\w-]/g, '') + '.json'); if (!it.hasNext()) return;
+    var pags = []; try { pags = JSON.parse(it.next().getBlob().getDataAsString()); } catch (e) {}
+    pags.forEach(function (p) {
+      var t = nombre_(p.t), sc = 0, pos = -1, hit = 0;
+      tk.forEach(function (w) { var k = w.length > 6 ? w.slice(0, 6) : w, i = t.indexOf(k), n = 0; while (i >= 0 && n < 5) { n++; if (pos < 0) pos = i; i = t.indexOf(k, i + 1); } if (n) { hit++; sc += (/\d/.test(w) ? 5 : 1) + Math.min(n, 3) * 0.5; } });
+      if (hit >= Math.min(2, tk.length) && sc >= 2) res.push({ nombre: dm.nombre, pag: p.p, sc: sc, texto: String(p.t).slice(Math.max(0, pos - 160), pos + 380).replace(/\s+/g, ' ').trim() + '…' });
+    });
+  });
+  return res.sort(function (a, b) { return b.sc - a.sc; }).slice(0, 3);
+}
+/* Elige automáticamente un modelo Gemini disponible (prefiere Flash-Lite estable: más consultas gratis al día) */
+function modelos_(key) {
+  var pref = P.getProperty('GEMINI_MODEL'), cache = CacheService.getScriptCache();
+  var lista = JSON.parse(cache.get('gem_list') || 'null');
+  if (!lista) {
+    lista = [];
+    try {
+      var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key }, muteHttpExceptions: true });
+      (JSON.parse(r.getContentText()).models || []).forEach(function (m) {
+        if ((m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /^models\/gemini-[\d.]+-flash(-lite)?(-preview[\w-]*)?$/.test(m.name)) lista.push(m.name);
+      });
+    } catch (e) {}
+    var ver = function (n) { return parseFloat((n.match(/gemini-([\d.]+)/) || [0, 0])[1]); };
+    var rank = function (n) { return (/preview/.test(n) ? 2 : 0) + (/lite/.test(n) ? 0 : 1); };
+    lista.sort(function (a, b) { return rank(a) - rank(b) || ver(b) - ver(a); });
+    lista = lista.slice(0, 5);
+    if (lista.length) cache.put('gem_list', JSON.stringify(lista), 21600);
+  }
+  var ok = cache.get('gem_ok'), out = [];
+  [pref ? 'models/' + pref.replace('models/', '') : '', ok].concat(lista).forEach(function (m) { if (m && out.indexOf(m) < 0) out.push(m); });
+  return out.length ? out : ['models/gemini-2.5-flash-lite', 'models/gemini-2.5-flash'];
+}
+
+/* ---------- Archivos (videos, PDF, fotos) en Google Drive ---------- */
+function carpeta_() {
+  var it = DriveApp.getFoldersByName('Galénica Plataforma — Archivos');
+  return it.hasNext() ? it.next() : DriveApp.createFolder('Galénica Plataforma — Archivos');
+}
+function subir_(b) {
+  try {
+    var blob = Utilities.newBlob(Utilities.base64Decode(b.data), b.mime || 'application/octet-stream', b.nombre || 'archivo');
+    var f = carpeta_().createFile(blob);
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    var id = f.getId();
+    return { ok: true, id: id, url: 'https://drive.google.com/file/d/' + id + '/preview', img: 'https://drive.google.com/thumbnail?id=' + id + '&sz=w1200' };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+}
+
+/* ---------- Datos en Google Drive ---------- */
+function file_() { var it = DriveApp.getFilesByName(FILE); return it.hasNext() ? it.next() : null; }
+function load_() { var f = file_(); if (!f) return null; try { return JSON.parse(f.getBlob().getDataAsString()); } catch (e) { Utilities.sleep(400); return JSON.parse(file_().getBlob().getDataAsString()); } }
+function save_(d) { var f = file_(), s = JSON.stringify(d); if (f) f.setContent(s); else DriveApp.createFile(FILE, s, 'application/json'); }
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* Ejecuta esta función una vez desde el editor para autorizar Drive y los avisos. */
+function autorizar() { DriveApp.getRootFolder(); UrlFetchApp.fetch('https://www.google.com'); MailApp.getRemainingDailyQuota(); Logger.log('Autorizado ✓'); }
+
+/* ---------- Bitácora (últimas 50 acciones de administración) y cambio de clave propio ---------- */
+var CLAVES_INI_ = ['galenica2026', 'peru2026', 'chile2026', 'ivd2026', 'ivd2026cl'];
+function bita_(me, accion) {
+  try {
+    var l = JSON.parse(P.getProperty('BITACORA') || '[]');
+    l.unshift({ f: Utilities.formatDate(new Date(), 'America/Lima', 'dd/MM/yyyy HH:mm'), u: me ? me.u : '?', a: String(accion).slice(0, 110), p: me ? paisStaff_(me) : '' });
+    P.setProperty('BITACORA', JSON.stringify(l.slice(0, 50)));
+  } catch (e) {}
+}
+function bitacoraLista_(b) {
+  var me = staffSes_(b); if (!me || me.rol !== 'Administrador') return { ok: false, error: 'Solo el administrador ve la bitácora' };
+  var pm = paisStaff_(me), l = [];
+  try { l = JSON.parse(P.getProperty('BITACORA') || '[]'); } catch (e) {}
+  return { ok: true, bitacora: l.filter(function (x) { return pm === 'ALL' || x.p === pm || x.p === 'ALL'; }).map(function (x) { return { f: x.f, u: x.u, a: x.a }; }) };
+}
+function claveCambiar_(b) {
+  var me = staffSes_(b); if (!me) return { ok: false, error: 'Sesión vencida' };
+  var act = String(b.actual || ''), nue = String(b.nueva || '').trim();
+  if (me.p !== act) return { ok: false, error: 'La contraseña actual no es correcta' };
+  if (nue.length < 6) return { ok: false, error: 'La contraseña nueva debe tener al menos 6 caracteres' };
+  if (nue === act || CLAVES_INI_.indexOf(nue) >= 0) return { ok: false, error: 'Elige una contraseña distinta a la inicial' };
+  var lista = staff_(); lista.forEach(function (x) { if (x.u === me.u) { x.p = nue; x.cambiar = false; } });
+  P.setProperty('ADMIN_USERS', JSON.stringify(lista));
+  bita_(me, 'Cambió su propia contraseña');
+  return { ok: true };
+}
+
+
+// ===== Notificaciones push (Firebase Cloud Messaging v1) =====
+// Se envían con la cuenta que publica el conector (sin claves guardadas). Proyecto Firebase: galenica-service.
+var FCM_PROYECTO = 'galenica-service';
+function fcmMapa_() { try { return JSON.parse(P.getProperty('FCM_TOKENS') || '{}'); } catch (e) { return {}; } }
+function fcmGuardar_(m) { P.setProperty('FCM_TOKENS', JSON.stringify(m)); }
+function fcmReg_(u, tok) {
+  if (!u || tok.length < 20 || tok.length > 400) return false;
+  var m = fcmMapa_(), k = String(u).toLowerCase();
+  Object.keys(m).forEach(function (x) { m[x] = (m[x] || []).filter(function (t) { return t !== tok; }); if (!m[x].length) delete m[x]; });
+  m[k] = (m[k] || []).concat([tok]).slice(-3);
+  fcmGuardar_(m); return true;
+}
+function fcmNuevo_(t) {
+  var m = fcmMapa_(), usuarios = [];
+  staff_().forEach(function (st) { if (m[st.u] && st.activo !== false && (!esTec_(st) || esMio_(t, st))) usuarios.push(st.u); });
+  if (t.ingU && usuarios.indexOf(String(t.ingU)) < 0) usuarios.push(String(t.ingU));
+  fcmEnviar_(usuarios, 'Nuevo caso ' + t.id, [t.cliente || t.institucion, t.prioridad ? 'Prioridad ' + t.prioridad : '', String(t.sintoma || '').slice(0, 70)].filter(String).join(' · '), t.id, t.id);
+}
+function fcmEnviar_(usuarios, titulo, texto, clave, tk) {
+  var m = fcmMapa_(), cambio = false, auth = 'Bearer ' + ScriptApp.getOAuthToken();
+  usuarios.forEach(function (u) {
+    (m[String(u).toLowerCase()] || []).slice().forEach(function (tok) {
+      var r = UrlFetchApp.fetch('https://fcm.googleapis.com/v1/projects/' + FCM_PROYECTO + '/messages:send', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: auth, 'x-goog-user-project': FCM_PROYECTO },
+        payload: JSON.stringify({ message: { token: tok, data: { titulo: titulo, texto: texto, clave: clave, tk: tk }, android: { priority: 'HIGH' } } })
+      });
+      var c = r.getResponseCode();
+      if (c === 404 || (c === 400 && /INVALID_ARGUMENT/.test(r.getContentText()) && /token/i.test(r.getContentText()))) {
+        m[String(u).toLowerCase()] = m[String(u).toLowerCase()].filter(function (x) { return x !== tok; }); cambio = true;
+      } else if (c >= 300) { Logger.log('FCM ' + c + ' ' + r.getContentText().slice(0, 300)); }
+    });
+  });
+  if (cambio) fcmGuardar_(m);
+}
+function probarPush() { var m = fcmMapa_(), us = Object.keys(m); fcmEnviar_(us, 'Prueba', 'Notificación push de Galénica Service', 'prueba', ''); return us.length + ' usuario(s) con push'; }
+
+// Push al asignar un pendiente (tarea) a otra persona: avisa solo a quien lo recibe.
+function fcmTareas_(antes, ahora, yo) {
+  var prev = {}; antes.forEach(function (t) { prev[t.id] = String(t.para || ''); });
+  ahora.forEach(function (t) {
+    var para = String(t.para || '').toLowerCase();
+    if (!para || t.estado === 'Hecha' || (yo && para === yo.u) || prev[t.id] === para) return;
+    fcmEnviar_([para], 'Nuevo pendiente', [t.titulo || t.nombre || 'Te asignaron un pendiente', t.fecha ? 'Para ' + t.fecha + (t.hora ? ' ' + t.hora : '') : ''].filter(String).join(' · '), 'pend' + t.id, '');
+  });
+}
